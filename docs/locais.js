@@ -1,7 +1,7 @@
-/* Locais e ruas de Portugal, em ficheiros nossos (ferramentas/locais.py): Overture Maps e moradas do INE.
+/* Locais e ruas de Portugal e de Espanha, em ficheiros nossos (ferramentas/locais.py e espanha.py): Overture Maps, moradas do INE e do CNIG.
    A pesquisa descarrega só as letras escritas; o mapa, só os quadrados à vista. */
 import {dist} from "./rota.js";
-import {emPortugal} from "./portas.js";
+import {emPortugal,emEspanha,lerGz} from "./portas.js";
 /* tipo: [nome, cor, desenho em 24×24] */
 export const LOCAIS={
   r:["Restaurante","#d9480f",'<path d="M7 4v5a2.500 2.500 0 0 0 5 0V4M9.500 4v16M16.500 20v-7M16.500 13c-2-1-2-8 1-9v9Z"/>'],
@@ -33,32 +33,32 @@ const guardados=new Map();
 function ficheiro(u){
   let v=guardados.get(u);
   if(v)guardados.delete(u);
-  else{v=fetch(u).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()});v.catch(()=>guardados.delete(u))}
+  else{v=u.endsWith(".gz")?lerGz(u):fetch(u).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()});v.catch(()=>guardados.delete(u))}
   guardados.set(u,v);if(guardados.size>60)guardados.delete(guardados.keys().next().value);
   return v;
 }
 /* ---------- à volta de um sítio ---------- */
 const Q=2**12, plano=([lon,lat])=>[(lon+180)/360*Q,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*Q];
-export async function locaisPerto(p,raio){
-  if(!emPortugal(p))return [];
+export async function locaisPerto(p,raio,onde=["PT","ES"]){
+  const pt=onde.includes("PT")&&emPortugal(p), es=onde.includes("ES")&&emEspanha(p);if(!pt&&!es)return [];
   const g=raio/111320, gx=g/Math.cos(p[1]*Math.PI/180), [x0,y0]=plano([p[0]-gx,p[1]+g]), [x1,y1]=plano([p[0]+gx,p[1]-g]), l=[];
-  for(let x=Math.floor(x0);x<=x1;x++)for(let y=Math.floor(y0);y<=y1;y++)l.push(ficheiro(`locais/${x}/${y}.json`).then(v=>(v?.l||[]).map(([n,t,a,b,c,l])=>({nome:n,tipo:t,certeza:c,morada:v.t[l],p:[(x+(a+.5)/4096)/Q*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(y+(b+.5)/4096)/Q)))*180/Math.PI]}))));
+  for(let x=Math.floor(x0);x<=x1;x++)for(let y=Math.floor(y0);y<=y1;y++)for(const u of [pt&&`locais/${x}/${y}.json`,es&&`es/locais/${x}/${y}.gz`])if(u)l.push(ficheiro(u).then(v=>(v?.l||[]).map(([n,t,a,b,c,l])=>({nome:n,tipo:t,certeza:c,morada:v.t[l],p:[(x+(a+.5)/4096)/Q*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(y+(b+.5)/4096)/Q)))*180/Math.PI]}))));
   return (await Promise.all(l)).flat().filter(d=>!acabou(d.nome)&&Math.abs(d.p[1]-p[1])<=g&&Math.abs(d.p[0]-p[0])<=gx);
 }
 /* ---------- pesquisa pelo nome ---------- */
-const VAZIAS=new Set("de da do das dos e a o as os em no na the of and lda ld sa unipessoal limitada sociedade portugal r rua".split(" "));
-const GERAIS=new Set("restaurante cafe bar hotel pastelaria farmacia loja escola clinica centro casa associacao grupo avenida travessa praceta estrada largo urbanizacao bairro caminho sitio praca beco quinta calcada monte alameda casal vereda canada azinhaga impasse vila".split(" "));
+const VAZIAS=new Set("de da do das dos e a o as os em no na the of and lda ld sa unipessoal limitada sociedade portugal r rua del la el los las y i en sl slu sociedad".split(" "));
+const GERAIS=new Set("restaurante cafe bar hotel pastelaria farmacia loja escola clinica centro casa associacao grupo avenida travessa praceta estrada largo urbanizacao bairro caminho sitio praca beco quinta calcada monte alameda casal vereda canada azinhaga impasse vila calle plaza paseo carretera camino avinguda carrer placa travesia urbanizacion barrio ronda pasaje kalea rambla poligono lugar diseminados diseminado puerto partida aldea caserio barriada tienda escuela colegio cafeteria peluqueria asociacion".split(" "));
 const CURTAS={restorante:"restaurante",restaurant:"restaurante",rest:"restaurante",farmaca:"farmacia",farm:"farmacia",hosp:"hospital",av:"avenida",tv:"travessa",trav:"travessa",lg:"largo",pct:"praceta",prct:"praceta",pc:"praca",pca:"praca",estr:"estrada",est:"estrada",urb:"urbanizacao",sta:"santa",sto:"santo",qta:"quinta",cc:"calcada",al:"alameda",doutor:"dr",doutora:"dra",engenheiro:"eng",professor:"prof",general:"gen",dom:"d"};
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const partes=t=>simples(t).replace(/\b(\w)\.(?=\w\b)/g,"$1").split(/[^a-z0-9]+/).filter(Boolean);
 /* os resultados de fora só servem se tiverem o que se escreveu */
 export const condiz=(q,texto)=>{const n=partes(texto), w=termos(q).filter(t=>!GERAIS.has(t));return w.every(t=>n.some(x=>x.startsWith(t)||parecida(t,x)))};
-export const termos=q=>{const w=partes(q).map(x=>CURTAS[x]||x), b=w.filter(x=>!VAZIAS.has(x));return [...new Set(b.length?b:w)]};
-async function comLetras(t){
-  const lista=await ficheiro("nomes/lista.json");if(!lista)return [];
+export const termos=q=>{const w=partes(q).map(x=>Object.hasOwn(CURTAS,x)?CURTAS[x]:x), b=w.filter(x=>!VAZIAS.has(x));return [...new Set(b.length?b:w)]};
+async function comLetras(t,es){
+  const onde=u=>ficheiro(es?`es/nomes/${u}.gz`:`nomes/${u}.json`), lista=await onde("lista");if(!lista)return [];
   let p=t.slice(0,3);if(!(p in lista))return [];
   while(lista[p]&&t.length>p.length){if(!(t.slice(0,p.length+1) in lista))return [];p=t.slice(0,p.length+1)}
-  const f=await ficheiro(`nomes/${p}.json`);if(!f)return [];
+  const f=await onde(p);if(!f)return [];
   return f.l.map(s=>{const [nome,tipo,l,x,y,c]=s.split("|");return {nome,tipo,morada:f.t[l],p:[+x,+y],certeza:+c}}).filter(d=>!acabou(d.nome));
 }
 /* iguais, ou com uma só letra trocada, a mais ou a menos (cct = ctt) */
@@ -72,7 +72,7 @@ export function parecida(a,b){
 }
 /* o mesmo dito de outra maneira ou em inglês: conta como igual */
 const IGUAL={parque:"park",logistica:"logistic",logistico:"logistic",logisticos:"logistic",logistics:"logistic",industriais:"industrial",aeroport:"aeroporto",airport:"aeroporto",supermercados:"supermercado",farmacias:"farmacia",restaurantes:"restaurante",transporte:"transportes"};
-const comum=l=>l.map(x=>IGUAL[x]||x);
+const comum=l=>l.map(x=>Object.hasOwn(IGUAL,x)?IGUAL[x]:x); // hasOwn: há lojas chamadas "Constructor"
 /* quanto condiz com o que se escreveu; negativo: não serve. zonas: terras escritas na pesquisa; solto: aceita uma letra errada */
 function nota(d,w,perto,rua,zonas,solto){
   w=comum(w);const n=comum(partes(d.nome)), l=comum(partes(d.morada||"")), g=d.tipo?simples(LOCAIS[d.tipo][0]):"", z=d.tipo==="y"?null:zonas.find(z=>dist(z.p,d.p)<9000);let s=0, iguais=0, naTerra=0;
@@ -89,18 +89,23 @@ function nota(d,w,perto,rua,zonas,solto){
   if(!iguais)return -1;
   if(n[0]===w[0]||n.find(x=>!VAZIAS.has(x))===w[0])s+=8;
   if(rua&&!d.tipo)s+=14;
-  if(d.tipo==="y"&&w.length===iguais&&n.filter(x=>!VAZIAS.has(x)).length<=w.length)s+=30;
+  if(d.tipo==="y"&&/^(calle|avenida|plaza)\b/i.test(d.nome))s-=12; // ruas marcadas como terras no mapa
+  else if(d.tipo==="y"&&w.length===iguais&&n.filter(x=>!VAZIAS.has(x)).length<=w.length)s+=30;
   else if(d.tipo==="y"&&n[0]===w[0]&&iguais===w.length)s+=14;
+  if(d.tipo==="y"&&d.certeza>=8&&w.length===iguais)s+=10; // as cidades grandes primeiro
   s-=2.5*Math.max(0,n.filter(x=>!VAZIAS.has(x)).length-iguais);
   return s+Math.min(9,d.certeza)*.8-13*Math.log10(1+Math.min(dist(perto,d.p),z&&naTerra?dist(z.p,d.p):1/0)/3000)+40;
 }
-export async function procurar(q,perto,quantos=12){
+export async function procurar(q,perto,quantos=12,onde=["PT"]){
   const w=termos(q), rua=/^\s*(r|rua)[\s.]/i.test(q);if(!w.length)return [];
   const fortes=w.filter(t=>!GERAIS.has(t)&&!/^\d+$/.test(t)).sort((a,b)=>b.length-a.length), chaves=(fortes.length?fortes:w).slice(0,3);
-  const nomes=(await Promise.all(chaves.map(t=>comLetras(t)))).flat();
+  /* se um dos países falhar, servem os resultados do outro */
+  const paises=onde.filter(k=>k==="PT"||k==="ES"&&"DecompressionStream" in self), pedidos=await Promise.allSettled(paises.flatMap(k=>chaves.map(t=>comLetras(t,k==="ES").then(l=>l.map(d=>({...d,pais:k}))))));
+  if(pedidos.length&&pedidos.every(r=>r.status==="rejected"))throw pedidos[0].reason;
+  const nomes=pedidos.flatMap(r=>r.value||[]);
   /* "ctt valongo": procura também em Valongo, e não só à volta de quem conduz */
   const zonas=w.length<2?[]:nomes.filter(d=>d.tipo==="y").map(d=>({p:d.p,nome:d.nome,c:d.certeza,w:partes(d.nome).filter(x=>!VAZIAS.has(x))})).filter(z=>z.w.length<w.length&&z.w.every(x=>w.includes(x))).sort((a,b)=>b.w.length-a.w.length||b.c-a.c).filter((z,i,l)=>!i||z.w.join()!==l[0].w.join()||dist(z.p,l[0].p)>15000).slice(0,2);
-  const l=[...nomes,...(await Promise.all([[perto,9000],...zonas.map(z=>[z.p,9000])].map(([p,r])=>locaisPerto(p,r).catch(()=>[])))).flat()];
+  const l=[...nomes,...(await Promise.all([[perto,9000],...zonas.map(z=>[z.p,9000])].map(([p,r])=>locaisPerto(p,r,onde).catch(()=>[])))).flat()];
   /* por esta ordem: tudo certo; certo mas noutra terra; com uma letra trocada; com letra trocada e noutra terra */
   let r=[];const o=[], z=zonas[0], resto=w.length<2?[]:z?w.filter(t=>!z.w.includes(t)):w.filter(t=>nomes.some(d=>partes(d.nome).some(x=>x.startsWith(t))));
   const certo=t=>GERAIS.has(t)||t.length<5?t:[...GERAIS].find(g=>parecida(t,g))||t;
@@ -117,6 +122,11 @@ export async function procurar(q,perto,quantos=12){
       for(const t of w){const v=w.filter(x=>x!==t);if(v.some(x=>!GERAIS.has(x)))for(const d of l){const s=nota(d,v,perto,rua,[],solto);if(s>0)r.push({d,s})}}
       if(r.length){o.aviso="Não encontrei tudo o que escreveste. O mais parecido:";break}
     }
+  }
+  /* o que é do outro país desce, a não ser uma cidade grande ou o que fica na terra que se escreveu; sem retirar nada */
+  if(paises.length>1){
+    const [pt,es]=await Promise.all(paises.map(k=>locaisPerto(perto,3000,[k]).then(l=>l.length,()=>0))), fora=pt===es?"":pt>es?"ES":"PT";
+    for(const x of r)if(x.d.pais===fora&&!(x.d.tipo==="y"&&x.d.certeza>=8)&&!zonas.some(z=>dist(z.p,x.d.p)<9000))x.s-=18;
   }
   r.sort((a,b)=>b.s-a.s);
   for(const {d,s} of r){

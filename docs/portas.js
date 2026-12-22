@@ -4,25 +4,31 @@
    O número "" é uma casa que o INE tem sem número. */
 const Q=2**13, guardados=new Map();
 export const emPortugal=([x,y])=>x>-9.6&&x<-6.1&&y>36.9&&y<42.2||x>-31.4&&x<-24.9&&y>36.8&&y<39.8||x>-17.4&&x<-15.8&&y>30&&y<33.2;
+/* Espanha está em es/, com os mesmos ficheiros comprimidos. A caixa apanha um pouco dos vizinhos, onde não há ficheiros. */
+export const emEspanha=([x,y])=>(x>-9.4&&x<4.4&&y>35.1&&y<43.9&&!(x<-7.6&&y<41.8)||x>-18.3&&x<-13.3&&y>27.5&&y<29.5)&&"DecompressionStream" in self;
+export async function lerGz(u){
+  const r=await fetch(u);if(r.status===404)return null;if(!r.ok)throw new Error(r.status);
+  return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json();
+}
 const plano=([lon,lat])=>[(lon+180)/360*Q,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*Q];
 const volta=(x,y)=>[x/Q*360-180,Math.atan(Math.sinh(Math.PI*(1-2*y/Q)))*180/Math.PI];
-function quadrado(x,y){
-  const k=x+"/"+y;let v=guardados.get(k);
+function quadrado(x,y,es){
+  const k=(es?"es/":"")+x+"/"+y;let v=guardados.get(k);
   if(v)guardados.delete(k);
-  else v=fetch(`portas/${k}.json`).then(r=>{if(r.status===404)return [];if(!r.ok)throw new Error(r.status);return r.json()}).then(ruas=>ruas.map(([rua,cp,terra,...n])=>{
+  else v=(es?lerGz(`es/portas/${x}/${y}.gz`).then(r=>r||[]):fetch(`portas/${k}.json`).then(r=>{if(r.status===404)return [];if(!r.ok)throw new Error(r.status);return r.json()})).then(ruas=>ruas.map(([rua,cp,terra,...n])=>{
     const portas=[];let a=0,b=0;
     for(let i=0;i<n.length;i+=3)portas.push({n:String(n[i]),p:volta(x+((a+=n[i+1])+.5)/4096,y+((b+=n[i+2])+.5)/4096)});
     return {rua,cp,terra,portas}}));
   guardados.set(k,v);v.catch(()=>guardados.delete(k));
-  if(guardados.size>16)guardados.delete(guardados.keys().next().value);
+  if(guardados.size>24)guardados.delete(guardados.keys().next().value);
   return v;
 }
 /* Distância aproximada em metros, boa para perto */
 const metros=(a,b)=>Math.hypot((a[0]-b[0])*Math.cos(a[1]*Math.PI/180),a[1]-b[1])*111320;
 async function ruasPerto(p,raio){
-  if(!emPortugal(p))return [];
+  const pt=emPortugal(p), es=emEspanha(p);if(!pt&&!es)return [];
   const g=raio/111320, gx=g/Math.cos(p[1]*Math.PI/180), [x0,y0]=plano([p[0]-gx,p[1]+g]), [x1,y1]=plano([p[0]+gx,p[1]-g]), l=[];
-  for(let x=Math.floor(x0);x<=x1;x++)for(let y=Math.floor(y0);y<=y1;y++)l.push(quadrado(x,y));
+  for(let x=Math.floor(x0);x<=x1;x++)for(let y=Math.floor(y0);y<=y1;y++){if(pt)l.push(quadrado(x,y));if(es)l.push(quadrado(x,y,true))}
   return (await Promise.all(l)).flat();
 }
 export async function portasPerto(p,raio){
@@ -39,7 +45,7 @@ export async function portaEm(p,raio=45){
   for(const r of await ruasPerto(p,raio))for(const q of r.portas){const e=metros(p,q.p);if(e<d){d=e;m=morada(r,q)}}
   return m;
 }
-const OCAS=new Set("de da do das dos e a o rua r avenida av travessa tv praceta pct praca largo lg estrada bairro urbanizacao alameda beco caminho".split(" "));
+const OCAS=new Set("de da do das dos e a o rua r avenida av travessa tv praceta pct praca largo lg estrada bairro urbanizacao alameda beco caminho calle c del la el los las plaza paseo carretera camino avinguda carrer placa travesia urbanizacion barrio lugar kalea".split(" "));
 const palavras=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x&&!OCAS.has(x));
 /* O número escrito na pesquisa, sem o confundir com o código postal nem com "Rua 25 de Abril" */
 export function numeroEscrito(q){

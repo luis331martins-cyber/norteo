@@ -2,7 +2,7 @@ import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.j
 import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora} from "./vozes.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import * as radares from "./radares.js";
-import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
+import {emPortugal,emEspanha,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
@@ -48,8 +48,10 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
+/* Espanha passou a ter lista própria: junta-se uma vez a quem só tinha Portugal */
+if(!def.comEspanha){def.comEspanha=true;if(def.paises.join()==="PT")def.paises=["PT","ES"]}
 if(!def.qualvoz)def.qualvoz=DEF.qualvoz;
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
@@ -66,7 +68,7 @@ const noite=()=>def.tema==="auto"?temaIOS?temaIOS.matches:semSol():def.tema==="e
 let vestida=null;
 function vestir(){
   vestida=noite();guardar("noite",vestida);
-  const r=document.documentElement;r.dataset.tema=noite()?"escuro":"claro";r.dataset.cor=def.cor;
+  const r=document.documentElement;r.dataset.tema=noite()?"escuro":"claro";
   r.classList.toggle("grande",def.grande);r.style.setProperty("--tam",{pequeno:"70px",normal:"88px",grande:"120px"}[def.tam]||"88px");
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{m.removeAttribute("media");m.content=noite()?"#000000":"#ffffff"});
 }
@@ -285,7 +287,7 @@ function predios(){
     "fill-extrusion-height":cresce(ESCALA(["get","h"])),"fill-extrusion-base":cresce(ESCALA(["get","b"])),"fill-extrusion-vertical-gradient":true}},"rota-borda");
 }
 if(mapa){
-  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare, OpenStreetMap · Fotos: DGT, Wikimedia"}),"bottom-left");
+  mapa.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:"OSRM/FOSSGIS · Photon · Nominatim · TomTom · Portas: INE e CNIG (CC BY 4.0) · Radares: ANSR · Locais: Overture Maps, Foursquare, OpenStreetMap · Fotos: DGT, Wikimedia"}),"bottom-left");
   estilo();
   mapa.on("style.load",()=>{
     const cs=mapa.getStyle().layers;
@@ -293,7 +295,7 @@ if(mapa){
     const estrada=cs.map(c=>c["source-layer"]).lastIndexOf("transportation"), antes=estrada<0?undefined:cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
     mapa.addSource("rota",{type:"geojson",data:geo()});
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()&&!eSat()?"#000000":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
-    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-2,noite()&&!eSat()?"#8a8a92":"#8e8e96",-1,noite()?"#4c93ff":"#2563f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
+    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-2,noite()&&!eSat()?"#8a8a92":"#8e8e96",-1,noite()?"#2fd173":"#12a150",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
     predios();camadaTransito();radaresNoMapa();
     portasFeitas=null;portasNoMapa();locaisFeitos=null;locaisNoMapa();
   });
@@ -514,7 +516,7 @@ const unir=(...ls)=>{const o=[];for(const d of ls.flat())if(d&&!o.some(x=>igual(
 /* Junta quatro fontes, e mostra cada uma mal chega: o que guardaste, a nossa lista (locais e ruas de Portugal), o OpenStreetMap e, com chave, o TomTom */
 const PAISES={PT:"Portugal",ES:"Espanha",FR:"França",DE:"Alemanha",CH:"Suíça",LU:"Luxemburgo",BE:"Bélgica",NL:"Países Baixos",GB:"Reino Unido",IT:"Itália"};
 /* [] é todo o mundo. Fora de Portugal, "só Portugal" não faria sentido. */
-const ondeProcurar=()=>eu&&!emPortugal(eu.p)&&def.paises.join()==="PT"?[]:def.paises;
+const ondeProcurar=()=>eu&&!emPortugal(eu.p)&&!(def.paises.includes("ES")&&emEspanha(eu.p))&&["PT","PT,ES"].includes(def.paises.join())?[]:def.paises;
 async function sitioColado(s){
   if(!s.p)return mostrar("",[],"Este link não traz o sítio. No Waze, abre o local, toca em Partilhar e copia o link. Também podes colar as coordenadas.");
   cQ?.abort();const c=cQ=new AbortController(), d={nome:s.nome||"Sítio que colaste",morada:"",p:s.p};mostrar("",[d]);
@@ -523,7 +525,7 @@ async function sitioColado(s){
 }
 async function pesquisar(q,onde=ondeProcurar()){
   const colado=sitioDoTexto(q);if(colado)return sitioColado(colado);
-  cQ?.abort();const c=cQ=new AbortController(), vivo=()=>c===cQ&&!c.signal.aborted, nosso=!onde.length||onde.includes("PT");
+  cQ?.abort();const c=cQ=new AbortController(), vivo=()=>c===cQ&&!c.signal.aborted, aqui=(onde.length?onde:["PT","ES"]).filter(k=>k==="PT"||k==="ES"), nosso=aqui.length>0;
   const c0=eu?.p||ultimo||LISBOA, e=numeroEscrito(q), f={meus:minhasDe(q),portas:[],nossos:[],terras:[],osm:[],tt:[]};let falta=3, rede=false;
   const pintar=()=>{
     if(!vivo())return;
@@ -537,11 +539,11 @@ async function pesquisar(q,onde=ondeProcurar()){
   const fim=p=>p.then(()=>{rede=true},()=>{}).then(()=>{falta--;pintar()});
   await Promise.all([
     fim((async()=>{
-      if(!nosso)return;f.nossos=await procurar(e?e.resto:q,c0);pintar();
+      if(!nosso)return;f.nossos=await procurar(e?e.resto:q,c0,12,aqui);pintar();
       if(e){
         const ruas=f.nossos.filter(d=>!d.tipo).slice(0,4), l=await Promise.all(ruas.map(r=>porta(r.nome,e.n,r.p,2500)));
         f.portas=unir(l.filter(d=>d&&!corrigida(d.p)));if(f.portas.length)f.nossos=f.nossos.filter(d=>!d.tipo).slice(0,4);
-        else if(!ruas.length)f.nossos=unir(await procurar(q,c0),f.nossos);
+        else if(!ruas.length)f.nossos=unir(await procurar(q,c0,12,aqui),f.nossos);
       }
     })()),
     fim((async()=>{const l=(await deFora(q,c0,c.signal,onde)).filter(d=>(!onde.length||!d.pais||onde.includes(d.pais))&&(d.terra||condiz(e?e.resto:q,d.nome+" "+d.morada))&&!f.nossos.some(n=>n.tipo==="y"&&d.terra&&n.nome===d.nome&&dist(n.p,d.p)<15000));f.terras=l.filter(d=>d.terra&&(simples(d.nome).startsWith(simples(q).slice(0,40))||condiz(q,d.nome)));f.osm=l.filter(d=>!f.terras.includes(d));if(e&&!f.portas.length)f.portas=await portasINE(q,l.filter(d=>d.rua).map(d=>d.f),null,c.signal)})()),
@@ -1026,6 +1028,14 @@ async function pedirTomTom(){
 }
 const semTransito=e=>e===401||e===403?"O TomTom não aceitou a chave do trânsito.":e===429?"Chegaste ao limite de pedidos do TomTom.":"O TomTom não respondeu.";
 let queixa=0;
+/* Definições: pergunta mesmo ao TomTom se a chave serve, em vez de dizer "Ligado" só por ela existir */
+async function estadoTransito(){
+  const d=$("dtt"),k=chave;if(!k){d.textContent="Desligado, falta a chave";return}
+  d.textContent="A verificar…";let t;
+  try{const r=await fetch(`${TT}maps/orbis/traffic/flow/raster/tile/12/1944/1569?apiVersion=2&key=${encodeURIComponent(k)}`,{signal:AbortSignal.timeout?.(9000)});t=!r.ok?semTransito(r.status):verTransito?"A funcionar":"A funcionar, mas escondido no mapa"}
+  catch(e){t=navigator.onLine?"O TomTom não respondeu.":"Sem rede para verificar."}
+  if(k===chave)d.textContent=t;
+}
 async function pedir(){
   const n=++pediu;
   if(modo==="car"&&chave){
@@ -1251,29 +1261,27 @@ pintarPaises();
 async function contarPortas(){
   const d=$("dportas"), diz=t=>{d.textContent=t};
   if(!eu)return diz("Aparecem ao aproximar");
-  if(!emPortugal(eu.p))return diz("Aparecem ao aproximar, onde os houver");
+  if(!emPortugal(eu.p)&&!emEspanha(eu.p))return diz("Aparecem ao aproximar, onde os houver");
   try{
     const l=[...(await portasPerto(eu.p,900)).filter(q=>!corrigida(q.p)),...minhas].map(q=>dist(eu.p,q.p)), n=l.filter(x=>x<200).length, m=l.reduce((a,b)=>Math.min(a,b),1/0);
     diz(n?`Há ${n===1?"1 porta":n+" portas"} com número a menos de 200 m de ti. Aproxima o mapa para ${n===1?"a":"as"} ver.`:m<900?`Não há números registados a menos de 200 m de ti. O mais perto fica a ${metros(m)}.`:"Não há números registados na zona onde estás.");
   }catch(e){diz("Não consegui carregar os números. Vê se tens rede.")}
 }
 function encherDef(){
-  contarPortas();contarRadares();pintarVista();pintarCores();
+  contarPortas();contarRadares();pintarVista();
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;encherVozes();
   fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
   $("ntema").textContent=temaIOS?"Automático: segue o tema do iPhone, claro ou escuro.":"Automático: claro de dia e escuro de noite.";
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
   for(const k of ["portagens","autoestradas","barcos"])document.querySelector(`[data-d=${k}]`).disabled=!chave;
-  $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado, falta a chave";$("dabrir").textContent=chave?"Mudar":"Ligar";
+  $("devitar").hidden=!!chave;estadoTransito();$("dabrir").textContent=chave?"Mudar":"Ligar";
   for(const k of ["casa","trabalho"]){const d=ler(k,null);$("d"+k).textContent=d?d.morada||"Guardado":"Por definir";document.querySelector(`[data-apaga=${k}]`).disabled=!d}
   $("dminhas").textContent=minhas.length?`${minhas.length} no mapa`:"Nenhuma";document.querySelector("[data-apaga=minhas]").disabled=!minhas.length;
   $("dalertas").textContent=alertas.length?`${alertas.length} no mapa`:"Nenhum";document.querySelector("[data-apaga=alertas]").disabled=!alertas.length;
   pintarConta();
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
-const CORES_APP={vermelho:["Vermelho","#e0301f"],azul:["Azul","#1f7bea"],verde:["Verde","#259a56"],roxo:["Roxo","#8d52d6"],laranja:["Laranja","#dd6a10"]};
-function pintarCores(){$("dcores").replaceChildren(...Object.entries(CORES_APP).map(([k,[n,c]])=>{const b=el("button");b.type="button";b.append(el("i"));b.style.color=c;b.dataset.c=k;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",def.cor===k);return b}))}
 function encherBonecos(){
   $("bonecos").replaceChildren(...Object.entries(NOMES).map(([k,n])=>{
     const b=el("button");b.dataset.boneco=k;b.setAttribute("aria-pressed",def.boneco===k);
@@ -1302,7 +1310,6 @@ $("definicoes").onchange=e=>{
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
 };
 $("definicoes").onclick=e=>{
-  const cor=e.target.closest("#dcores button");if(cor){def.cor=cor.dataset.c;guardar("definicoes",def);vestir();return pintarCores()}
   const t=e.target.dataset.t;
   if(t){def.tema=t;guardar("definicoes",def);vestir();estilo();return encherDef()}
   const b=e.target.closest("[data-boneco],[data-cb]");
@@ -1352,7 +1359,7 @@ $("tguardar").onclick=async()=>{
     const q=encodeURIComponent(k), [a,b]=await Promise.all([fetch(`${TT}routing/1/calculateRoute/38.7139,-9.1393:38.7200,-9.1450/json?key=${q}`),fetch(`${TT}maps/orbis/traffic/flow/raster/tile/12/1944/1569?apiVersion=2&key=${q}`)]);
     const mau=[a,b].find(r=>!r.ok);
     if(mau)return diz(semTransito(mau.status)+(mau.status===401||mau.status===403?" Confirma se a copiaste toda.":""),true);
-    verTransito=true;guardar("verTransito",true);usar();$("dtransito").close();aviso("Trânsito ligado.");
+    verTransito=true;guardar("verTransito",true);usar();$("dtransito").close();aviso("Trânsito ligado.");if($("definicoes").open)estadoTransito();
   }catch(e){diz(navigator.onLine?`O TomTom recusou o pedido. Se limitaste a chave a um domínio, tem de ser ${location.hostname}.`:"Sem rede para experimentar a chave.",true)}
   finally{$("tguardar").disabled=false}
 };
@@ -1377,7 +1384,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v52", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v53", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
