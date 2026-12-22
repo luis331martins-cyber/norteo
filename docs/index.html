@@ -57,8 +57,8 @@ button:disabled{opacity:.45;cursor:default}
 #atalhos{flex:none;display:flex;gap:4px;margin:12px -12px 0;padding:0 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 #atalhos::-webkit-scrollbar{display:none}
 #atalhos button{flex:none;width:78px;padding:2px 0 4px;font-size:13px;font-weight:600;text-align:center}
-#atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:18px;background:var(--quadro);color:var(--letra);pointer-events:none}
-#atalhos [data-a] svg{color:#0b84e8}:root[data-tema=escuro] #atalhos [data-a] svg{color:#35b6ff}
+#atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:50%;background:var(--quadro);color:var(--letra);pointer-events:none}
+#atalhos [data-a] svg{color:#0b84e8;padding:12px}:root[data-tema=escuro] #atalhos [data-a] svg{color:#35b6ff}
 #instalar{align-self:center;min-height:44px;margin:6px 0 -8px;padding:0 14px;font-size:16px;color:var(--cor)}
 #lista{margin-top:10px;overflow:auto;max-height:min(52vh,420px)}
 #lista h2{font-size:15px;font-weight:600;color:var(--fraca);margin:0;padding:8px 0 2px}
@@ -114,6 +114,8 @@ body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top
 #seguir{width:100%;min-height:60px;border-radius:22px;background:#12833f;color:#fff;font-size:21px;font-weight:700;margin-bottom:12px}
 #recurso{margin-bottom:12px}
 #trajetos{display:flex;gap:8px;margin-bottom:12px}#trajetos button{flex:1;min-width:0;min-height:62px;padding:8px 6px;border-radius:18px;background:var(--fundo2);border:3px solid transparent;line-height:1.25}
+#trajetos i{display:block;font-size:13px;font-weight:600;font-style:normal;color:var(--cor)}#trajetos i.mais{color:var(--fraca)}
+.tempo{min-height:36px;padding:0 12px;border-radius:14px;background:var(--fundo);color:var(--letra);font-size:15px;font-weight:700;box-shadow:0 2px 8px #0006;white-space:nowrap}.tempo[aria-pressed=true]{background:#2563f0;color:#fff;z-index:2}
 #trajetos b{display:block;font-size:18px}#trajetos small{display:block;font-size:14px;color:var(--fraca);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trajetos [aria-pressed=true]{border-color:var(--cor)}
 #vizinhas{flex-wrap:wrap;margin:0 0 12px}#vizinhas button{flex:0 0 auto;min-width:56px;font-weight:700}#vizinhas [aria-pressed=true]{background:var(--cor);color:var(--naCor)}
 .legenda{margin:0 0 6px;font-size:15px;color:var(--fraca)}
@@ -272,8 +274,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <button id="limpar" aria-label="Limpar pesquisa" hidden>✕</button><button id="micro" aria-label="Dizer o destino" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
   </div><button id="cancelar">Cancelar</button></div>
   <div id="atalhos">
-    <button data-a="casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg>Casa</button>
-    <button data-a="trabalho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg>Trabalho</button>
+    <button data-a="casa"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.700 2.900a2 2 0 0 1 2.600 0l8 6.900c1 .9.400 2.500-.9 2.500H20V19a2 2 0 0 1-2 2h-3.500v-5a1.500 1.500 0 0 0-1.500-1.500h-2A1.500 1.500 0 0 0 9.500 16v5H6a2 2 0 0 1-2-2v-6.700h-.4c-1.300 0-1.900-1.600-.9-2.500Z"/></svg>Casa</button>
+    <button data-a="trabalho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.500 6V5A2.500 2.500 0 0 1 10 2.500h4A2.500 2.500 0 0 1 16.500 5v1H19a2.500 2.500 0 0 1 2.500 2.500v3c-2 1-4.500 1.700-7 1.900v-.4a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v.4c-2.500-.2-5-.9-7-1.900v-3A2.500 2.500 0 0 1 5 6Zm2 0h5V5a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.500Z"/><path d="M2.500 13.600c2.100.9 4.500 1.500 7 1.700v.7a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-.7c2.500-.2 4.900-.8 7-1.700V18.500A2.500 2.500 0 0 1 19 21H5a2.500 2.500 0 0 1-2.500-2.500Z"/></svg>Trabalho</button>
     <button data-a="favoritos"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.800-4.600 4.300 1.200 6.200-5.600-3.100L6.400 20l1.200-6.200L3 9.500l6.300-.800Z"/></svg>Favoritos</button>
     <button data-p="amenity:fuel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V5h9v15M3.500 20h12M7.500 8.500h4M14 11h2.500v5.500a1.500 1.500 0 0 0 3 0V9L17 6.500"/></svg>Combustível</button>
     <button data-p="amenity:charging_station"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13.500h5L10.500 21 18 10.500h-5Z"/></svg>Carregar</button>

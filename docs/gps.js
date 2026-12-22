@@ -343,7 +343,7 @@ function pintarEu(){
   try{m3d.desenhar3d(t,tipo,corBoneco(),graus,inclina);e.dataset.k=k}catch(x){sem3d=true;e.dataset.k="";pintarEu()}
 }
 const pontoFim=mapa&&new maplibregl.Marker({color:"#d93025",draggable:true});
-const desenhar=()=>mapa?.getSource("rota")?.setData(geo());
+const desenhar=()=>{mapa?.getSource("rota")?.setData(geo());pintarBaloes()};
 
 /* Espaço ocupado pelos painéis, para o que interessa ficar na parte livre do mapa */
 function margens(){
@@ -1067,7 +1067,22 @@ function percursoGuardado(){
 /* sem percurso, continua a tentar sozinho */
 let tOutra;const outraVez=()=>{if(destino&&!rota&&!viagem&&eu)calcular()};
 addEventListener("online",outraVez);
-/* escolher um dos trajetos, no painel ou tocando na linha do mapa */
+/* o tempo de cada trajeto, em cima da linha, onde ela está mais longe das outras */
+let baloes=[], baloesDe=null;
+function pintarBaloes(){
+  const l=!viagem&&opcoes.length>1?opcoes:null;
+  if(l!==baloesDe){
+    baloes.forEach(m=>m.remove());baloes=[];baloesDe=l;if(!l||!mapa)return;
+    const poucos=r=>{const n=Math.max(1,Math.floor(r.pts.length/90));return r.pts.filter((_,i)=>i%n===0)}, L=l.map(poucos);
+    l.forEach((r,i)=>{let o=null,m=-1;for(const p of L[i].slice(2,-2)){const d=Math.min(...L.flatMap((x,k)=>k===i?[]:x.map(q=>dist(p,q))));if(d>m){m=d;o=p}}
+      const b=el("button",tempo(r.duracao),"tempo");b.setAttribute("aria-label",`Trajeto de ${tempo(r.duracao)}`);b.onclick=e=>{e.stopPropagation();escolherTrajeto(i)};
+      /* do lado de fora da linha, para não ficarem uns por cima dos outros */
+      o??=r.pts[r.pts.length>>1];const outros=L.flatMap((x,k)=>k===i?[]:x), q=outros.reduce((a,q)=>dist(o,q)<dist(o,a)?q:a);
+      baloes.push(new maplibregl.Marker({element:b,anchor:o[0]<q[0]?"right":"left",offset:[o[0]<q[0]?-8:8,0]}).setLngLat(o).addTo(mapa))});
+  }
+  baloes.forEach((m,i)=>m.getElement().setAttribute("aria-pressed",l[i]===rota));
+}
+/* escolher um dos trajetos, no painel, no tempo ou tocando na linha do mapa */
 function escolherTrajeto(i){
   const r=rota=opcoes[i];[...$("trajetos").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));desenhar();guardarPercurso(r,destino,modo);
   resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${r.guardado?", sem rede: percurso que já tinhas feito":modo!=="car"?"":!r.transito?`, sem contar com o trânsito${chave&&(def.portagens||def.autoestradas||def.barcos)?" nem evitar estradas":""}`:r.atraso>=60?`, com ${tempo(r.atraso)} de trânsito`:", sem demoras no trânsito"}`);
@@ -1083,7 +1098,7 @@ async function calcular(){
     let l;try{l=await pedir()}catch(e){const r=e.message!=="caminho"&&d===destino&&m===modo&&percursoGuardado();if(!r)throw e;l=[r]}
     if(!l)return;
     opcoes=l;const vias=porOnde(l);$("trajetos").hidden=l.length<2;
-    $("trajetos").replaceChildren(...l.length<2?[]:l.map((r,i)=>{const b=el("button");b.append(el("b",tempo(r.duracao)),el("small",[vias[i],metros(r.distancia)].filter(Boolean).join(" · ")));b.onclick=()=>escolherTrajeto(i);return b}));
+    $("trajetos").replaceChildren(...l.length<2?[]:l.map((r,i)=>{const b=el("button"), dif=Math.round(r.duracao/60)-Math.min(...l.map(x=>Math.round(x.duracao/60)));b.append(el("i",dif?`+${tempo(dif*60)}`:"Mais rápido",dif?"mais":""),el("b",tempo(r.duracao)),el("small",[vias[i],metros(r.distancia)].filter(Boolean).join(" · ")));b.onclick=()=>escolherTrajeto(i);return b}));
     escolherTrajeto(0);
     if(mapa){
       const b=new maplibregl.LngLatBounds();l.forEach(r=>r.pts.forEach(p=>b.extend(p)));
@@ -1357,7 +1372,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v50", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v51", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
