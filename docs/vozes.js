@@ -24,10 +24,18 @@ const abre=(v,k)=>{
 };
 /* no rádio, o setup (1.5 ou mais) pede ao Android para baixar a música enquanto se fala */
 const baixar=sim=>{try{if(!window.AndroidVoz?.baixar)return false;window.AndroidVoz.baixar(sim);return true}catch(e){return false}};
-export function calarGravada(){vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
+/* No iPhone, com o botão de silêncio ligado, só o tipo "playback" se ouve. Mas pode parar a música: usa-se só enquanto se fala, e a seguir larga-se o som para ela voltar. */
+let solta=null;
+const largar=()=>{const f=solta;solta=null;f?.()};
+function pegar(silencio){
+  const s=navigator.audioSession;if(!s)return;
+  try{s.type=silencio?"playback":"transient"}catch(e){}
+  solta=()=>{try{s.type="auto"}catch(e){}if(silencio)ctx.suspend().catch(()=>{})};
+}
+export function calarGravada(fica){if(!fica)largar();vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
-export async function dizerGravada(voz,ritmo,frases,espera){
-  calarGravada();const eu=vez;acordar();if(!ctx)return false;
+export async function dizerGravada(voz,ritmo,frases,espera,silencio){
+  calarGravada(true);const eu=vez;acordar();if(!ctx)return false;
   const c=carregar(voz,ritmo);
   try{
     const v=c.pronta||(espera?await c.vem:null);if(!v||!frases.length||frases.some(f=>!v.i[f]))return false;
@@ -35,10 +43,10 @@ export async function dizerGravada(voz,ritmo,frases,espera){
     if(ctx.state!=="running")return eu!==vez;
     const sons=await Promise.all(frases.map(f=>abre(v,f)));if(eu!==vez)return true;
     /* baixa a música enquanto fala, onde o iPhone o permite */
-    const s=navigator.audioSession;try{if(s)s.type="transient"}catch(e){}
+    pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);
     atocar=sons.map(b=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(ctx.destination);f.start(t);t+=b.duration;return f});
-    atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);try{if(s)s.type="auto"}catch(e){}}};
+    atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);largar()}};
     return true;
   }catch(e){return eu!==vez}
 }
