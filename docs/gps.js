@@ -103,8 +103,7 @@ function camadaTransito(){
     mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,noite())],tileSize:512,maxzoom:18});
     mapa.addLayer({id:"tt-"+o,type:"raster",source:"tt-"+o},"rota-borda");
   }
-  $("transito").setAttribute("aria-pressed",!!chave&&verTransito);
-}
+  }
 /* Números das portas à volta do que se vê; onde os há do INE, escondem-se os do OpenStreetMap, que são os mesmos mas menos */
 /* onde há um ícone de um local mesmo em cima da porta, o número sobe para não ficar tapado */
 let comIcone=new Set();const chao=(p,a=0,b=0)=>(Math.round(p[0]*5e4)+a)+","+(Math.round(p[1]*5e4)+b); // quadrados de 2 m
@@ -368,13 +367,16 @@ function camara(){
       padding:largo.matches?{top:h*.35,bottom:0,left:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
+/* bússola: a agulha aponta sempre o norte */
+const agulha=()=>{$("agulha").style.transform=`rotate(${-mapa.getBearing()}deg)`};
+if(mapa){mapa.on("rotate",agulha);agulha()}
+$("bussola").onclick=()=>$("eu").click();
 /* ---------- fundo do mapa: desenho ou satélite ---------- */
 function pintarVista(){
   for(const b of document.querySelectorAll("[data-mapa]"))b.setAttribute("aria-pressed",b.dataset.mapa===def.mapa);
-  const q=satQual();$("nvista").textContent=!eSat()?"":q.pt?"São fotografias aéreas de 2025. Gastam mais dados móveis do que o mapa.":q.tt?"Gasta mais dados móveis do que o mapa.":"Aqui o satélite precisa da chave do TomTom (botão do semáforo). Sem ela, só há em Portugal continental.";
+  const q=satQual();$("nvista").textContent=!eSat()?"":q.pt?"São fotografias aéreas de 2025. Gastam mais dados móveis do que o mapa.":q.tt?"Gasta mais dados móveis do que o mapa.":"Aqui o satélite precisa da chave do TomTom (Trânsito, aqui em baixo). Sem ela, só há em Portugal continental.";
 }
-$("vista").onclick=()=>{pintarVista();$("dvista").showModal()};
-$("dvista").addEventListener("click",e=>{
+$("dmapas").addEventListener("click",e=>{
   const b=e.target.closest("[data-mapa]");if(!b)return;
   if(def.mapa!==b.dataset.mapa){def.mapa=b.dataset.mapa;guardar("definicoes",def);estilo()}
   pintarVista();
@@ -808,12 +810,12 @@ function contarRadares(){
 const DO_APARELHO=["tema","predios","grande","tam","qualvoz"];
 const paraConta=(k,v)=>k==="definicoes"&&v?Object.fromEntries(Object.entries(v).filter(([x])=>!DO_APARELHO.includes(x))):v;
 const MOSTRAR={
-  tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT();$("transito").setAttribute("aria-pressed",!!chave&&verTransito)},
-  verTransito:v=>{verTransito=v!==false;camadaTransito();$("transito").setAttribute("aria-pressed",!!chave&&verTransito)},
+  tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT()},
+  verTransito:v=>{verTransito=v!==false;camadaTransito()},
   favoritos:v=>{favoritos=v||[];pintarFavoritos();pintarEstrela()},
   minhas:v=>{minhas=v||[];pintarPlacas();if(portasFeitas)desenharPortas()},
   alertas:v=>{alertas=v||[];pintarMarcas()},
-  definicoes:v=>{const antes=JSON.stringify([def.tema,def.mapa,def.portas]);def={...def,...v};vestir();if(JSON.stringify([def.tema,def.mapa,def.portas])!==antes)estilo();camara();pintarEu();retrato();pintarPaises();radaresNoMapa();velocidade()}
+  definicoes:v=>{const antes=JSON.stringify([def.tema,def.mapa,def.portas]);def={...def,...v};vestir();if(JSON.stringify([def.tema,def.mapa,def.portas])!==antes)estilo();camara();pintarEu();pintarPaises();radaresNoMapa();velocidade()}
 };
 function daConta(k,v){
   if(k==="definicoes")v={...def,...v};
@@ -1215,7 +1217,7 @@ async function contarPortas(){
   }catch(e){diz("Não consegui carregar os números. Vê se tens rede.")}
 }
 function encherDef(){
-  contarPortas();contarRadares();
+  contarPortas();contarRadares();pintarVista();
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;encherVozes();
   fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
@@ -1229,12 +1231,6 @@ function encherDef(){
   const cta=ler("conta",null);$("dcontatit").textContent=cta?cta.nome:"Conta do Rumo";$("dcontanome").textContent=cta?"Sessão e palavra-passe":"Tudo igual no telemóvel e no rádio";$("cletra").textContent=cta?cta.nome[0].toUpperCase():"";$("dcontaseta").textContent=cta?"›":"Entrar";
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
-/* o teu boneco é o botão do menu */
-function retrato(){
-  const t=$("retrato");if(def.boneco==="bolinha"||sem3d){t.hidden=true;return}
-  abrir3d().then(()=>{if(m3d)try{m3d.desenhar3d(t,NOMES[def.boneco]?def.boneco:"carro",corBoneco(),215,58,false);t.hidden=false}catch(e){sem3d=true;t.hidden=true}});
-}
-retrato();
 function encherBonecos(){
   $("bonecos").replaceChildren(...Object.entries(NOMES).map(([k,n])=>{
     const b=el("button");b.dataset.boneco=k;b.setAttribute("aria-pressed",def.boneco===k);
@@ -1268,7 +1264,7 @@ $("definicoes").onclick=e=>{
   const b=e.target.closest("[data-boneco],[data-cb]");
   if(b){
     const s=b.dataset.boneco?"[data-boneco="+(def.boneco=b.dataset.boneco)+"]":"[data-cb="+(def.corBoneco=b.dataset.cb)+"]";
-    guardar("definicoes",def);encherBonecos();pintarEu();retrato();document.querySelector(s).focus({preventScroll:true});return;
+    guardar("definicoes",def);encherBonecos();pintarEu();document.querySelector(s).focus({preventScroll:true});return;
   }
   if(e.target.dataset.fixa)return guardarAqui(e.target.dataset.fixa);
   const k=e.target.dataset.apaga;if(k){guardar(k,k==="recentes"||k==="alertas"||k==="minhas"?[]:null);if(k==="minhas"){minhas=[];pintarPlacas();if(portasFeitas)desenharPortas()}if(k==="alertas"){alertas=[];pintarMarcas()}encherDef()}};
@@ -1296,8 +1292,6 @@ function abrirTransito(){
   $("tchave").value=chave;$("tver").hidden=!chave;$("tcomo").hidden=!!chave;$("tmapa").checked=verTransito;
   $("testado").textContent="";$("dtransito").showModal();
 }
-$("transito").onclick=abrirTransito;
-$("transito").setAttribute("aria-pressed",!!chave&&verTransito);
 $("tfechar").onclick=()=>$("dtransito").close();
 $("tmapa").onchange=()=>{verTransito=$("tmapa").checked;guardar("verTransito",verTransito);camadaTransito()};
 $("tguardar").onclick=async()=>{
@@ -1335,7 +1329,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v42", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v43", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

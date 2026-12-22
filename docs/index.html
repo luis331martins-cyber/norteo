@@ -77,7 +77,7 @@ button:disabled{opacity:.45;cursor:default}
 .letra{width:64px;height:64px;margin:0 auto 10px;font-size:28px}#dsessao h1,#sinc{text-align:center;overflow-wrap:anywhere}#dligar{width:100%;text-align:left;gap:12px}#dligar>span{flex:1;min-width:0;overflow-wrap:anywhere}#dligar b{font-weight:400;color:var(--cor)}
 .linhab{display:block;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:var(--fundo2);font-weight:600}#csair{color:var(--erro)}
 #dsessao label{display:block;font-weight:600;margin-top:12px}#fsenha input:not([hidden]){width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}#serro{min-height:21px;color:var(--erro)}#fsenha #sguardar{background:var(--cor);color:var(--naCor)}
-.op.larga{flex-wrap:wrap}#ntema{width:100%;margin:8px 0 2px;font-size:14px;color:var(--fraca)}
+.op.larga{flex-wrap:wrap}#dmapas .escolha{width:100%;margin:8px 0}#dmapas .escolha button{color:var(--letra);padding:8px;min-height:64px}#nvista{width:100%;margin:0 0 8px;font-size:14px;color:var(--fraca)}#nvista:empty{display:none}#ntema{width:100%;margin:8px 0 2px;font-size:14px;color:var(--fraca)}
 #fotos figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;background:linear-gradient(#0000,#000a);color:#fff;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fotos figcaption b{font-size:13px}#fotos a{color:inherit;text-decoration:none}
 #fotos .junta{flex:0 0 72px;display:grid;place-content:center;justify-items:center;border-radius:18px;background:var(--fundo2);color:var(--cor);font-size:13px;font-weight:600;cursor:pointer}#fotos .junta b{font-size:26px;line-height:1;font-weight:400}#fotos .junta input{position:absolute;width:1px;height:1px;opacity:0}#fotos .junta:focus-within{outline:3px solid var(--cor)}
 #fotos figure button{position:absolute;right:0;top:0;width:44px;height:44px;color:#fff;font-size:16px;text-shadow:0 0 6px #000,0 0 3px #000}
@@ -122,16 +122,13 @@ button:disabled{opacity:.45;cursor:default}
 #parar{min-height:56px;padding:0 22px;border-radius:22px;background:#d92637;color:#fff;font-weight:600}
 
 /* Por cima do mapa: uma coluna de botões à direita, o velocímetro e o botão de marcar em baixo */
-#abredef{position:relative;flex:none;width:56px;height:56px;border-radius:22px;background:linear-gradient(140deg,var(--noite1),var(--noite2));color:var(--letra);display:grid;place-items:center}
-#retrato{position:absolute;left:-7px;top:-13px;width:70px;height:70px;pointer-events:none}
-#retrato:not([hidden])+svg{position:absolute;right:-4px;bottom:-4px;width:23px;height:23px;padding:4px;border-radius:50%;background:var(--cor);color:var(--naCor);border:2px solid var(--fundo);box-sizing:border-box}
-.pesquisa #abredef{display:none}
+#esq{position:absolute;z-index:1;left:calc(var(--l) + 10px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;gap:10px}
+#esq button{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:var(--fundo);color:var(--letra);box-shadow:0 6px 20px #00000038}
+[data-tema=escuro] #esq button{box-shadow:0 6px 20px #00000059,inset 0 0 0 1px #ffffff2e}
 #lado{position:absolute;z-index:1;right:calc(var(--r) + 10px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;border-radius:26px;background:var(--fundo);box-shadow:0 6px 20px #00000038}
 #lado button{width:54px;height:56px;display:grid;place-items:center;border-radius:26px}
 #lado button{background:none;box-shadow:none}
-.emviagem #lado{top:calc(var(--manobra,0px) + 12px)}
-#transito{position:relative}
-#transito[aria-pressed=true]::after{content:"";position:absolute;right:9px;top:9px;width:13px;height:13px;border-radius:50%;background:#30c659;border:2.5px solid var(--fundo)}
+.emviagem #lado,.emviagem #esq{top:calc(var(--manobra,0px) + 12px)}
 #voz[aria-pressed=false]{color:var(--erro)}
 #reportar{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--chao) + 14px);width:68px;height:68px;border-radius:26px;background:linear-gradient(140deg,var(--noite1),var(--noite2));color:var(--letra);display:grid;place-items:center;box-shadow:0 6px 20px #00000059}
 .destino:not(.emviagem) #reportar{display:none}
@@ -235,7 +232,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #painel{top:calc(var(--t) + 12px);bottom:auto;max-height:calc(100vh - var(--t) - var(--b) - 24px)}
   #manobra{gap:12px}#manobra b{width:64px;height:64px}
   #lista{max-height:calc(100vh - var(--t) - var(--b) - 180px)}
-  #lado,.emviagem #lado{top:calc(var(--t) + 12px)}
+  #lado,.emviagem #lado,#esq,.emviagem #esq{top:calc(var(--t) + 12px)}
+  #esq{flex-direction:row;left:calc(var(--l) + min(400px,46vw) + 26px)}
   #eu{left:calc(50% + min(200px,23vw))}
   #vel,#reportar{bottom:calc(var(--b) + 12px)}
   #manobra b{width:56px;height:56px;padding:6px}
@@ -256,7 +254,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <div id="mapa"></div>
 <div id="veu"></div>
 <div id="topo" class="cartao">
-  <div class="linha"><button id="abredef" aria-label="Menu e definições"><canvas id="retrato" width="168" height="168" hidden></canvas><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><div id="caixa">
+  <div class="linha"><div id="caixa">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>
     <input id="q" type="search" placeholder="Para onde vamos?" aria-label="Pesquisar morada ou local" autocomplete="off" autocorrect="off" enterkeyhint="search">
     <button id="limpar" aria-label="Limpar pesquisa" hidden>✕</button><button id="micro" aria-label="Dizer o destino" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg></button>
@@ -277,11 +275,13 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <button id="novidade" hidden>Há uma versão nova. Atualizar</button>
   <button id="instalar" hidden>Instalar a app</button>
 </div>
+<div id="esq">
+<button id="abredef" aria-label="Definições"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 15a1.700 1.700 0 0 0 .34 1.870l.06.06a2 2 0 1 1-2.830 2.830l-.06-.06a1.700 1.700 0 0 0-2.880 1.200V21a2 2 0 1 1-4 0v-.09A1.700 1.700 0 0 0 7.100 19.700l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06A1.700 1.700 0 0 0 3.090 14H3a2 2 0 1 1 0-4h.09A1.700 1.700 0 0 0 4.270 7.130l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.700 1.700 0 0 0 10 3.090V3a2 2 0 1 1 4 0v.09a1.700 1.700 0 0 0 2.880 1.200l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.700 1.700 0 0 0 20.910 10H21a2 2 0 1 1 0 4h-.09a1.700 1.700 0 0 0-1.510 1Z"/></svg></button>
+<button id="bussola" aria-label="Bússola. Tocar centra o mapa em ti"><svg id="agulha" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><text x="25" y="13" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">N</text><path d="M25 15l7 14h-14Z" fill="#e5322d"/><path d="M25 43l7-14h-14Z" fill="var(--fraca)"/></svg></button>
+</div>
 <div id="lado">
 <button id="musica" aria-label="Música"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.500 16V8.500l6-1.300v7.300"/><circle cx="8" cy="16" r="1.500" fill="currentColor"/><circle cx="14" cy="14.700" r="1.500" fill="currentColor"/></svg></button>
 <button id="voz" aria-label="Voz" aria-pressed="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="com" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="sem" d="m16 9 5 6M21 9l-5 6"/></svg></button>
-<button id="vista" aria-label="Fundo do mapa"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.500 9 5 9-5M3 17l9 5 9-5"/></svg></button>
-<button id="transito" aria-label="Trânsito" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4" fill="#2c2c2e" stroke="none"/><circle cx="12" cy="6.500" r="2.200" fill="#ff453a" stroke="none"/><circle cx="12" cy="12" r="2.200" fill="#ffd60a" stroke="none"/><circle cx="12" cy="17.500" r="2.200" fill="#32d74b" stroke="none"/></svg></button>
 </div>
 <button id="reportar" aria-label="Marcar um aviso aqui"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500s-7.500-6.300-7.500-12a7.500 7.500 0 0 1 15 0c0 5.700-7.500 12-7.500 12Z"/><path d="M12 6.300v6.400M8.800 9.500h6.400" stroke="var(--mais)" stroke-width="2.400"/></svg></button>
 <button id="eu" class="cartao" aria-label="Centrar em mim" aria-pressed="false"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.500 3.500 3.500 10.700l7.300 2.500 2.500 7.300Z"/></svg><span>Centrar</span></button>
@@ -314,6 +314,14 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
   <header><h1 id="dtit">Definições</h1></header>
+  <section><h2>Mapa</h2>
+    <div class="grupo"><div class="op larga" id="dmapas"><div class="escolha" role="group" aria-label="Fundo"><button data-mapa="desenho"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#f8f3ea"/><path d="M0 0h26v18H0Z" fill="#d5e8c8"/><path d="M58 34h22v22H50Z" fill="#9fd8e0"/><path d="M-4 44 34 22 84 12" stroke="#dfbf83" stroke-width="11" fill="none"/><path d="M-4 44 34 22 84 12" stroke="#ffe9b8" stroke-width="8" fill="none"/><path d="m34 22 8 38" stroke="#fff" stroke-width="7"/></svg>Mapa</button><button data-mapa="sat"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#4b5d3a"/><path d="M0 0h30v20H0Z" fill="#2f4a2b"/><path d="M52 32h28v24H46Z" fill="#7a6a48"/><path d="M-4 44 34 22 84 12" stroke="#8d8f90" stroke-width="7" fill="none"/><path d="m34 22 8 38" stroke="#8d8f90" stroke-width="5"/><path d="M46 24h9v7h-9ZM58 21h8v7h-8ZM14 42h9v8h-9ZM26 46h8v7h-8Z" fill="#c4683f"/></svg>Satélite</button></div>
+<p id="nvista" role="status"></p></div>
+    <div class="op"><span>Trânsito do TomTom<small id="dtt"></small></span><button id="dabrir">Mudar</button></div>
+    <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
+    <label class="op"><span>Números das portas e locais<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
+    </div>
+  </section>
   <section><h2>A tua conta</h2>
     <div class="grupo"><button id="dligar" class="op" type="button"><i id="cletra" aria-hidden="true"></i><span><span id="dcontatit">Conta do Rumo</span><small id="dcontanome"></small></span><b id="dcontaseta">Entrar</b></button></div>
     <p>Guarda a Casa, o Trabalho, os favoritos, as pesquisas, as moradas corrigidas, os avisos, as definições e a chave do TomTom. As fotografias e a voz ficam em cada aparelho.</p>
@@ -325,12 +333,9 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="grupo">
     <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div><p id="ntema"></p></div>
     <label class="op"><span>Cor da app</span><select data-d="cor"><option value="azul">Azul</option><option value="verde">Verde</option><option value="roxo">Roxo</option><option value="laranja">Laranja</option></select></label>
-    <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
-    <label class="op"><span>Números das portas e locais<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
     <label class="op"><span>Fotografias dos sítios<small>As tuas, as da Wikipédia e a vista de cima</small></span><input type="checkbox" data-d="fotos"></label>
     <label class="op"><span>Letras grandes na viagem<small>Para ler ao longe, no rádio</small></span><input type="checkbox" data-d="grande"></label>
     </div>
-    <p>Automático: escurece ao pôr do sol e clareia ao nascer.</p>
   </section>
   <section><h2>O teu boneco</h2>
     <div class="grupo">
@@ -368,10 +373,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <label class="op"><span>Evitar autoestradas</span><input type="checkbox" data-d="autoestradas"></label>
     <label class="op"><span>Evitar barcos</span><input type="checkbox" data-d="barcos"></label>
     </div>
-    <p id="devitar">Para evitar estradas, liga primeiro o trânsito do TomTom.</p>
-    <div class="grupo">
-    <div class="op"><span>Trânsito do TomTom<small id="dtt"></small></span><button id="dabrir">Mudar</button></div>
-    </div>
+    <p id="devitar">Para evitar estradas, liga primeiro o trânsito do TomTom, em Mapa.</p>
   </section>
   <section><h2>Locais e avisos</h2>
     <div class="grupo">
@@ -400,10 +402,6 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <h2>Guardar o sítio onde estou</h2>
   <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="favorito">Favorito</button><button data-aqui="numero">Pôr número</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
-<dialog id="dvista" class="cartao folha" aria-labelledby="vtit"><h1 id="vtit">Fundo do mapa</h1>
-  <div class="escolha" role="group" aria-label="Fundo"><button data-mapa="desenho"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#f8f3ea"/><path d="M0 0h26v18H0Z" fill="#d5e8c8"/><path d="M58 34h22v22H50Z" fill="#9fd8e0"/><path d="M-4 44 34 22 84 12" stroke="#dfbf83" stroke-width="11" fill="none"/><path d="M-4 44 34 22 84 12" stroke="#ffe9b8" stroke-width="8" fill="none"/><path d="m34 22 8 38" stroke="#fff" stroke-width="7"/></svg>Mapa</button><button data-mapa="sat"><svg viewBox="0 0 80 56" aria-hidden="true"><rect width="80" height="56" fill="#4b5d3a"/><path d="M0 0h30v20H0Z" fill="#2f4a2b"/><path d="M52 32h28v24H46Z" fill="#7a6a48"/><path d="M-4 44 34 22 84 12" stroke="#8d8f90" stroke-width="7" fill="none"/><path d="m34 22 8 38" stroke="#8d8f90" stroke-width="5"/><path d="M46 24h9v7h-9ZM58 21h8v7h-8ZM14 42h9v8h-9ZM26 46h8v7h-8Z" fill="#c4683f"/></svg>Satélite</button></div>
-  <p id="nvista" role="status"></p>
-  <form method="dialog"><button class="fim">Voltar ao mapa</button></form></dialog>
 <dialog id="dfavoritos" class="cartao folha" aria-labelledby="ftit"><h1 id="ftit">Favoritos</h1>
   <div id="lfav"></div><p id="semfav">Ainda não tens favoritos. Pesquisa um local e toca em “☆ Favorito”, ou guarda o sítio onde estás.</p>
   <div class="mais"><button id="favaqui">Guardar o sítio onde estou</button></div>
