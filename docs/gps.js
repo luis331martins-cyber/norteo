@@ -48,7 +48,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
-const DEF={tema:"auto",cor:"azul",vista:"3d",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",cor:"azul",mapa:"desenho",paises:["PT"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 if(!def.qualvoz)def.qualvoz=DEF.qualvoz;
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
@@ -285,9 +285,9 @@ if(mapa){
   let falhou=false;
   mapa.on("error",()=>{if(!falhou&&!mapa.isStyleLoaded()){falhou=true;aviso("O mapa não carregou. Vê se tens rede.")}});
   mapa.on("dragstart",()=>porCentrar(false));
-  const girar=()=>{$("bussola").hidden=Math.abs(mapa.getBearing())<1;$("bussola").firstElementChild.style.transform=`rotateX(${mapa.getPitch()*.6}deg) rotate(${-mapa.getBearing()}deg)`;pintarEu()};
-  mapa.on("rotate",girar);mapa.on("pitch",girar);
-  $("bussola").onclick=()=>{porCentrar(false);mapa.easeTo({bearing:0,pitch:0,padding:{top:0,bottom:0,left:0,right:0},center:eu?.p||mapa.getCenter(),duration:500})};
+  mapa.on("rotate",pintarEu);mapa.on("pitch",pintarEu);
+  /* uma só vista: os dedos arrastam e aproximam, mas não rodam nem inclinam o mapa */
+  mapa.dragRotate.disable();mapa.touchZoomRotate.disableRotation();mapa.touchPitch.disable();mapa.keyboard.disableRotation();
   /* Toque demorado: escolher um ponto do mapa como destino */
   let t0;const largar=()=>clearTimeout(t0);
   const escolher=async l=>{
@@ -341,34 +341,29 @@ for(const n of ["manobra","topo"])new ResizeObserver(arrumar).observe($(n));new 
 addEventListener("resize",arrumar);
 
 function porCentrar(v){centrar=v;$("eu").setAttribute("aria-pressed",v);if(v)camara()}
+/* A vista é sempre a mesma: inclinada, atrás do carro e virada para onde ele vai */
+const INCLINA=60, PERTO=17;
 function camara(){
   if(!mapa||!eu||!centrar)return;
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
-    mapa.easeTo({center:viagem.ponto||eu.p,bearing:def.vista==="norte"?0:viagem.rumo,zoom:def.vista==="3d"?17:16.5,pitch:def.vista==="3d"?62:0,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
+    mapa.easeTo({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:PERTO,pitch:INCLINA,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
-    const h=mapa.getContainer().clientHeight, tres=def.vista==="3d", baixo=document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight;
-    mapa.easeTo({center:eu.p,zoom:Math.max(Math.min(mapa.getZoom(),18),16.3),bearing:def.vista==="norte"?0:virado,pitch:tres?60:0,duration:900,easing:x=>x,
-      padding:largo.matches?{top:tres?h*.35:0,bottom:0,left:$("topo").offsetWidth,right:0}:{top:tres?(h-baixo)*.42:0,bottom:baixo,left:0,right:0}});
+    const h=mapa.getContainer().clientHeight, z=mapa.getZoom(), baixo=document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight;
+    mapa.easeTo({center:eu.p,zoom:z<16.3?PERTO:Math.min(z,18),bearing:virado,pitch:INCLINA,duration:900,easing:x=>x,
+      padding:largo.matches?{top:h*.35,bottom:0,left:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
-/* ---------- vista do mapa: desenho ou satélite, em 3D, 2D ou com o norte para cima ---------- */
+/* ---------- fundo do mapa: desenho ou satélite ---------- */
 function pintarVista(){
   for(const b of document.querySelectorAll("[data-mapa]"))b.setAttribute("aria-pressed",b.dataset.mapa===def.mapa);
-  for(const b of document.querySelectorAll("[data-vista]"))b.setAttribute("aria-pressed",b.dataset.vista===def.vista);
   const q=satQual();$("nvista").textContent=!eSat()?"":q.pt?"São fotografias aéreas de 2025. Gastam mais dados móveis do que o mapa.":q.tt?"Gasta mais dados móveis do que o mapa.":"Aqui o satélite precisa da chave do TomTom (botão do semáforo). Sem ela, só há em Portugal continental.";
-}
-function virarMapa(){
-  if(!mapa)return;
-  if(centrar&&eu)camara();
-  else mapa.easeTo({pitch:def.vista==="3d"?55:0,...def.vista==="norte"&&{bearing:0},duration:600});
 }
 $("vista").onclick=()=>{pintarVista();$("dvista").showModal()};
 $("dvista").addEventListener("click",e=>{
-  const b=e.target.closest("[data-mapa],[data-vista]");if(!b)return;
-  if(b.dataset.vista){def.vista=b.dataset.vista;guardar("definicoes",def);virarMapa()}
-  else if(def.mapa!==b.dataset.mapa){def.mapa=b.dataset.mapa;guardar("definicoes",def);estilo()}
+  const b=e.target.closest("[data-mapa]");if(!b)return;
+  if(def.mapa!==b.dataset.mapa){def.mapa=b.dataset.mapa;guardar("definicoes",def);estilo()}
   pintarVista();
 });
 $("eu").onclick=()=>{if(!eu){ligarGps();aviso("À procura da tua localização…")}porCentrar(true)};
@@ -785,7 +780,7 @@ const MOSTRAR={
   favoritos:v=>{favoritos=v||[];pintarFavoritos();pintarEstrela()},
   minhas:v=>{minhas=v||[];pintarPlacas();if(portasFeitas)desenharPortas()},
   alertas:v=>{alertas=v||[];pintarMarcas()},
-  definicoes:v=>{const antes=JSON.stringify([def.tema,def.mapa,def.portas]);def={...def,...v};vestir();if(JSON.stringify([def.tema,def.mapa,def.portas])!==antes)estilo();virarMapa();pintarEu();retrato();pintarPaises();radaresNoMapa();velocidade()}
+  definicoes:v=>{const antes=JSON.stringify([def.tema,def.mapa,def.portas]);def={...def,...v};vestir();if(JSON.stringify([def.tema,def.mapa,def.portas])!==antes)estilo();camara();pintarEu();retrato();pintarPaises();radaresNoMapa();velocidade()}
 };
 function daConta(k,v){
   if(k==="definicoes")v={...def,...v};
@@ -1172,7 +1167,6 @@ $("definicoes").onchange=e=>{
   velocidade();
   if(k==="predios"){estilo()}
   if((k==="qualvoz"||k==="ritmo")&&voz){exemplo();encherVozes()}
-  if(k==="vista")virarMapa();
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
@@ -1250,7 +1244,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v36", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v37", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
