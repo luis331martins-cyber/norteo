@@ -5,7 +5,7 @@
 #   CHAVE, SENHA ficheiro .p12 e senha para assinar. Nunca os guardes no repositório, que é público.
 # Uso: android/criar.sh saida.apk
 set -euo pipefail
-cd "$(dirname "$0")"; saida=$(realpath -m "$1"); t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+saida=$(realpath -m "$1"); cd "$(dirname "$0")"; t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir "$t/c" "$t/d"
 javac -nowarn -source 8 -target 8 -classpath "$ANDROID_JAR" -d "$t/c" src/pt/rumo/app/*.java
 dalvik-exchange --dex --min-sdk-version=21 --output="$t/d/classes.dex" "$t/c"
