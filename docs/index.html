@@ -93,7 +93,8 @@ button:disabled{opacity:.45;cursor:default}
 #resumo{margin:0 0 10px;min-height:28px;font-size:16px;color:var(--fraca)}
 #resumo b{font-size:26px;color:var(--letra);margin-right:8px}
 #resumo.erro{color:var(--erro)}
-#seguir{width:100%;min-height:60px;border-radius:22px;background:var(--cor);color:var(--naCor);font-size:21px;font-weight:700;margin-bottom:12px}
+#seguir{width:100%;min-height:60px;border-radius:22px;background:#d92637;color:#fff;font-size:21px;font-weight:700;margin-bottom:12px}
+#vizinhas{flex-wrap:wrap;margin:0 0 12px}#vizinhas button{flex:0 0 auto;min-width:56px;font-weight:700}#vizinhas [aria-pressed=true]{background:var(--cor);color:var(--naCor)}
 .legenda{margin:0 0 6px;font-size:15px;color:var(--fraca)}
 #apps,#accoes,.mais{display:flex;gap:8px}#accoes,.mais{margin-top:8px}
 #apps a,#accoes button,.mais button{flex:1;display:grid;place-items:center;min-height:48px;padding:4px 6px;border-radius:12px;background:var(--fundo2);text-decoration:none;color:inherit;font-weight:600;font-size:16px;text-align:center;line-height:1.15}
@@ -144,7 +145,7 @@ button:disabled{opacity:.45;cursor:default}
 .ponto svg,.ponto canvas{display:block;width:100%;height:100%}
 .ponto.tres,.grande .ponto.tres{width:var(--tam,112px);height:var(--tam,112px);filter:none}
 .grande .ponto{width:60px;height:60px}
-.porta{min-width:34px;height:30px;padding:0 9px;border-radius:12px;background:var(--cor);color:var(--naCor);border:2px solid var(--fundo);box-sizing:border-box;font-size:15px;font-weight:800;line-height:26px;box-shadow:0 2px 6px #0005}
+.porta{z-index:2;min-width:34px;height:30px;padding:0 9px;border-radius:12px;background:var(--cor);color:var(--naCor);border:2px solid var(--fundo);box-sizing:border-box;font-size:15px;font-weight:800;line-height:26px;box-shadow:0 2px 6px #0005}
 .marca{width:44px;height:44px;cursor:pointer}.marca svg,#tipos svg{display:block;width:100%;height:100%}
 #aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:12px 18px;font-size:16px}
 .emviagem #aviso{top:calc(var(--manobra,0px) + 14px);max-width:calc(100% - 150px)}
@@ -404,8 +405,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div class="mais"><button id="fvaqui">Estou lá agora</button><button id="fvprocura">Pesquisar</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
 <dialog id="dcorrigir" class="cartao" aria-labelledby="titcorrigir"><h1 id="titcorrigir">Corrigir a morada</h1>
-  <form id="fcorrigir"><label for="novamorada">Rua, número e terra</label><input id="novamorada" autocomplete="off" required>
-  <div class="mais"><button type="button" id="maqui">Estou lá agora</button><button type="button" id="mmapa">Acertar no mapa</button></div>
+  <form id="fcorrigir"><div id="lvizinhas" hidden><p id="qvizinhas">Que número aparece no mapa na tua porta?</p><div class="mais" id="vizinhas" role="group" aria-labelledby="qvizinhas"></div></div><label for="novamorada">Rua, número e terra</label><input id="novamorada" autocomplete="off" required>
+  <div class="mais" id="ondefica"><button type="button" id="maqui">Estou lá agora</button><button type="button" id="mmapa">Acertar no mapa</button></div>
   <p id="mnota" role="status"></p>
   <div class="lado"><button type="button" id="mfechar">Cancelar</button><button id="mok">Guardar</button></div></form></dialog>
 <dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Conta do Rumo</h1>

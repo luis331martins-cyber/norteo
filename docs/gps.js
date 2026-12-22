@@ -615,11 +615,24 @@ async function guardarAqui(k){
 $("aqui").onclick=async e=>{
   const k=e.target.closest("button")?.dataset.aqui;if(!k)return;$("dreportar").close();
   if(k==="favorito")return favoritoAqui();
-  if(k!=="numero")return guardarAqui(k);
+  if(k==="trabalho")return guardarAqui(k);
   if(viagem)return aviso("Termina primeiro a viagem.");
-  if(!seiOnde())return;
-  const p=eu.p, m=await moradaDe(p);abrir({nome:"Ponto no mapa",morada:"",...m,p},false);corrigir(p,"Fica no sítio onde estás.");
+  portaAqui(k==="casa"?k:null);
 };
+/* Casa ou número, onde estás: mostra as portas mais perto, porque o GPS pode apontar para a do lado, e deixa trocar logo o número */
+async function portaAqui(k){
+  if(!seiOnde())return;
+  const p=eu.p, l=[...(await portasPerto(p,60).catch(()=>[])).filter(q=>!corrigida(q.p)).map(q=>({n:q.n,d:{nome:`${q.rua} ${q.n}`,morada:q.morada,p:q.p,porta:q.p}})),
+    ...minhas.map(m=>({n:/(\d+\s?\p{L}?)$/u.exec(m.nome)?.[1]||m.nome,d:m}))].map(q=>({...q,m:dist(p,q.d.p)})).filter(q=>q.m<60).sort((a,b)=>a.m-b.m).slice(0,8);
+  const usar=q=>{
+    const d=q?q.d:{nome:"",morada:"",p};
+    corr={d:{...d,nome:k?FAV[k]:d.nome},p:d.p,aqui:true,k,antes:[d.nome,d.morada].filter(Boolean).join(", ")};$("novamorada").value=corr.antes;
+    for(const b of $("vizinhas").children)b.setAttribute("aria-pressed",b.q===q);
+  };
+  $("vizinhas").replaceChildren(...l.map(q=>{const b=el("button",q.n);b.type="button";b.q=q;b.setAttribute("aria-label",q.d.nome);b.onclick=()=>usar(q);return b}));
+  $("lvizinhas").hidden=!l.length;$("ondefica").hidden=true;$("titcorrigir").textContent=k?"A tua casa":"Número da porta";
+  $("mnota").textContent="Se o número mudou, escreve o novo aqui em cima.";usar(l[0]);$("dcorrigir").showModal();
+}
 $("accoes").onclick=e=>{
   const k=e.target.dataset.g;if(!k)return;
   guardar(k,{nome:FAV[k],morada:destino.nome===FAV[k]?destino.morada:[destino.nome,destino.morada].filter(Boolean).join(", "),p:destino.p});
@@ -647,6 +660,7 @@ function partir(t){
 const favDe=d=>Object.keys(FAV).find(k=>FAV[k]===d.nome);
 function corrigir(p,nota){
   if(!destino||viagem)return;corr={d:destino,p:p||destino.p};
+  $("lvizinhas").hidden=true;$("ondefica").hidden=false;$("titcorrigir").textContent="Corrigir a morada";
   $("novamorada").value=favDe(destino)?destino.morada:destino.nome==="Ponto no mapa"?"":[destino.nome,destino.morada].filter(Boolean).join(", ");
   $("mnota").textContent=nota||"";$("dcorrigir").showModal();
 }
@@ -661,6 +675,8 @@ $("mmapa").onclick=()=>{$("dcorrigir").close();mapa?.easeTo({center:destino.p,zo
 pontoFim?.on("dragend",()=>{const l=pontoFim.getLngLat();if(viagem)pontoFim.setLngLat(destino.p);else corrigir([l.lng,l.lat],"O alfinete fica no sítio novo.")});
 $("fcorrigir").onsubmit=async e=>{
   e.preventDefault();const m=partir($("novamorada").value);if(!m.nome||!corr)return;
+  const aqui=corr.aqui, feito=t=>{$("dcorrigir").close();encherDef();if(destino)fechar();porCentrar(true);aviso(t)};
+  if(aqui&&corr.k&&corr.antes===$("novamorada").value.trim()){guardar(corr.k,{nome:FAV[corr.k],morada:corr.antes,p:corr.p});return feito(`${FAV[corr.k]}: ${m.nome}.`)}
   const {d:velho,p}=corr, k=favDe(velho), antes=minhas.find(x=>dist(x.p,velho.p)<5);corr=null;
   const tapa=velho.porta&&dist(velho.porta,velho.p)<20&&velho.porta||antes?.tapa||(await portaEm(p,15).catch(()=>null))?.p, n={...m,p,...tapa&&{tapa}};
   const outra=x=>dist(x.p,velho.p)>5&&dist(x.p,p)>5;
@@ -668,7 +684,9 @@ $("fcorrigir").onsubmit=async e=>{
   for(const f of Object.keys(FAV)){const g=ler(f,null);if(f===k||g&&dist(g.p,velho.p)<5)guardar(f,{nome:FAV[f],morada:[m.nome,m.morada].filter(Boolean).join(", "),p})}
   if(favoritos.some(f=>dist(f.p,velho.p)<5)){favoritos=favoritos.map(f=>dist(f.p,velho.p)<5?{...f,morada:[m.nome,m.morada].filter(Boolean).join(", "),p}:f);guardarFavoritos()}
   guardar("recentes",ler("recentes",[]).filter(outra));
-  $("dcorrigir").close();pintarPlacas();if(portasFeitas)desenharPortas();
+  pintarPlacas();if(portasFeitas)desenharPortas();
+  if(aqui)return feito(`${k?FAV[k]+": ":""}${m.nome}.`);
+  $("dcorrigir").close();
   abrir(k?ler(k,null):n,!k);aviso("Morada corrigida.");
 };
 
@@ -1255,7 +1273,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v38", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v39", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
