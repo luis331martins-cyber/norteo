@@ -315,7 +315,8 @@ const pontoEu=mapa&&new maplibregl.Marker({element:el("div",null,"ponto")});
 let m3d=null, pedido3d=null, sem3d=false;
 const abrir3d=()=>pedido3d||=import("./bonecos3d.js").then(m=>{m3d=m}).catch(()=>{sem3d=true});
 const corBoneco=()=>(CORES[def.corBoneco]||CORES.azul)[1];
-let virado=0;
+let virado=0, tentar3d=0;
+function pintarSeta(){const e=pontoEu.getElement();e.classList.remove("tres");e.innerHTML=BONECOS.seta[1](corBoneco());pontoEu.setRotationAlignment("map").setPitchAlignment("map").setRotation(virado)}
 function pintarEu(){
   if(!mapa||!eu)return;
   const e=pontoEu.getElement(), tipo=NOMES[def.boneco]?def.boneco:"carro", plano=tipo==="bolinha"||sem3d;
@@ -325,6 +326,8 @@ function pintarEu(){
     pontoEu.setRotation(b==="bolinha"?0:virado);return;
   }
   if(!m3d){abrir3d().then(pintarEu);return}
+  /* sem rede na primeira vez, fica a seta plana e tenta outra vez mais tarde */
+  if(!m3d.pronto(tipo)){if(!e.dataset.k)pintarSeta();if(Date.now()>tentar3d){tentar3d=Date.now()+15000;m3d.carregar(tipo).then(()=>{tentar3d=0;pintarEu()}).catch(()=>{})}return}
   const graus=Math.round((virado-mapa.getBearing())/2)*2, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
   if(e.dataset.k===k)return;
   let t=e.firstElementChild;
@@ -1249,7 +1252,7 @@ function encherBonecos(){
     if(k==="bolinha"||(sem3d&&k==="seta"))b.innerHTML=BONECOS[k][1](corBoneco());
     else if(!sem3d){const t=el("canvas");t.width=t.height=220;b.append(t)}
     b.append(n);return b}));
-  if(!sem3d)abrir3d().then(()=>{if(m3d)try{for(const t of $("bonecos").querySelectorAll("canvas"))m3d.desenhar3d(t,t.parentNode.dataset.boneco,corBoneco(),215,58,false)}catch(e){sem3d=true}});
+  if(!sem3d)abrir3d().then(()=>{if(m3d)for(const t of $("bonecos").querySelectorAll("canvas")){const k=t.parentNode.dataset.boneco;m3d.carregar(k).then(()=>{if(t.isConnected)m3d.desenhar3d(t,k,corBoneco(),215,58,false)}).catch(()=>{})}});
   $("cores").replaceChildren(...Object.entries(CORES).map(([k,[n,c]])=>{const b=el("button"),i=el("i");i.style.background=c;b.append(i);b.dataset.cb=k;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",def.corBoneco===k);return b}));
 }
 let mudouRota=false;
@@ -1276,7 +1279,7 @@ $("definicoes").onclick=e=>{
   if(t){def.tema=t;guardar("definicoes",def);vestir();estilo();return encherDef()}
   const b=e.target.closest("[data-boneco],[data-cb]");
   if(b){
-    const s=b.dataset.boneco?"[data-boneco="+(def.boneco=b.dataset.boneco)+"]":"[data-cb="+(def.corBoneco=b.dataset.cb)+"]";
+    const s=b.dataset.boneco?"[data-boneco="+(tentar3d=0,def.boneco=b.dataset.boneco)+"]":"[data-cb="+(def.corBoneco=b.dataset.cb)+"]";
     guardar("definicoes",def);encherBonecos();pintarEu();document.querySelector(s).focus({preventScroll:true});return;
   }
   if(e.target.dataset.fixa)return guardarAqui(e.target.dataset.fixa);
@@ -1346,7 +1349,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v48", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v49", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

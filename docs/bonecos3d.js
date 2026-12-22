@@ -36,16 +36,6 @@ function rodas(g,x,zs,r,larg=.28){
     const c=peca(new T.CylinderGeometry(r*.2,r*.2,larg+.05,12),preto(),s*x,r,z);c.rotation.z=Math.PI/2;g.add(c)}
 }
 const FEITIOS={
-  carro(c){const g=new T.Group(),p=pintura(c);
-    g.add(casco([[-2.12,.5,.3,.46],[-1.98,.78,.2,.6],[-1.3,.96,.16,.76],[-.5,.88,.16,.83],[.4,.88,.16,.88],[1.3,1,.18,.98],[1.9,.9,.24,.94],[2.1,.7,.36,.8]],p,2.9));
-    for(const [z,s] of [[-1.32,1],[1.3,1.12]])for(const x of [-1,1])g.add(bola(p,x*.76,.5,z,.27*s,.42*s,.6*s));
-    g.add(casco([[-1,.34,.72,.76],[-.55,.62,.6,1.04],[.1,.68,.6,1.26],[.7,.64,.6,1.22],[1.3,.5,.7,1.02],[1.65,.36,.8,.92]],vidro(),2.5));
-    g.add(casco([[-.22,.5,1.1,1.19],[.1,.55,1.1,1.29],[.7,.52,1.08,1.25],[1.05,.44,1,1.12]],pintura(c),3));
-    rodas(g,.88,[-1.32,1.3],.37,.3);
-    for(const x of [-1,1]){g.add(bola(luz("#f4fbff",1.4),x*.62,.55,-1.88,.17,.07,.14));g.add(caixa(.5,.1,.08,luz("#ff2018",1.5),x*.48,.76,2.06,.04));g.add(peca(new T.CylinderGeometry(.07,.07,.12,14).rotateX(Math.PI/2),prata(),x*.3,.34,2.06));g.add(tubo(preto(),[x*.6,.92,1.72],[x*.6,1.16,1.86],.035));g.add(bola(p,x*.86,.95,-.42,.15,.09,.1))}
-    g.add(caixa(1.62,.07,.34,p,0,1.2,1.9,.03));g.add(caixa(1.1,.16,.06,preto(),0,.42,2.08,.03));
-    for(const x of [-.16,.16])g.add(caixa(.1,.02,.62,mat("#fff",{roughness:.4}),x,1.285,.4,.009));
-    return g},
   jipe(c){const g=new T.Group(),p=pintura(c),pr=preto();
     g.add(casco([[-1.95,.8,.5,1],[-1.85,.86,.42,1.06],[-.6,.9,.4,1.12],[1.7,.9,.4,1.14],[1.9,.86,.45,1.1]],p,6));
     g.add(casco([[-.85,.74,1,1.1],[-.5,.78,1,1.72],[1.6,.78,1,1.74],[1.82,.76,1,1.66]],vidro(),6));
@@ -58,18 +48,6 @@ const FEITIOS={
     const r=peca(new T.CylinderGeometry(.4,.4,.24,30).rotateX(Math.PI/2),pr,0,1.05,2.08),t=peca(new T.CylinderGeometry(.25,.25,.27,24).rotateX(Math.PI/2),prata(),0,1.05,2.08);g.add(r,t);
     for(const x of [-1,1]){g.add(bola(luz("#f6fbff",1.4),x*.58,.86,-1.94,.15,.15,.07));g.add(caixa(.13,.28,.07,luz("#ff2018",1.5),x*.74,.9,1.92,.04));g.add(caixa(.12,.18,.1,pr,x*1,1.28,-.5,.04))}
     return g},
-  carrinha(c){const g=new T.Group(),p=pintura(c),pr=preto();
-    g.add(casco([[-2.2,.72,.4,.8],[-2.05,.88,.28,1],[-1.45,.93,.26,1.2],[-1,.93,.26,1.86],[-.7,.93,.26,2.02],[2,.93,.28,2.04],[2.2,.88,.34,1.96]],p,5.5));
-    const v=caixa(1.5,.74,.05,vidro(),0,1.52,-1.33,.05);v.rotation.x=.62;g.add(v);
-    for(const x of [-1,1]){g.add(caixa(.05,.5,.8,vidro(),x*.925,1.48,-.65,.05));g.add(caixa(.66,.52,.05,vidro(),x*.38,1.55,2.19,.05));g.add(bola(luz("#f6fbff",1.4),x*.66,.78,-2.1,.17,.12,.1));g.add(caixa(.12,.5,.06,luz("#ff2018",1.5),x*.8,.98,2.2,.04));g.add(caixa(.13,.26,.12,pr,x*1.04,1.35,-1.15,.04))}
-    g.add(caixa(1.8,.18,.16,pr,0,.42,2.2,.05),caixa(.02,1.3,.03,pr,0,1.2,2.215,.008));rodas(g,.86,[-1.4,1.35],.4,.3);return g},
-  taxi(c){const g=FEITIOS.familiar("#20242a");const v=pintura("#1f9d76");g.add(casco([[-.3,.56,1.31,1.38],[-.1,.61,1.3,1.46],[.7,.61,1.3,1.46],[.95,.54,1.3,1.38]],v,4));g.add(caixa(.56,.2,.2,luz("#fff4c4",.8),0,1.6,.2,.05));return g},
-  familiar(c){const g=new T.Group(),p=pintura(c);
-    g.add(casco([[-2.15,.62,.32,.6],[-2,.84,.2,.72],[-1.2,.92,.18,.88],[0,.92,.18,.94],[1.5,.92,.2,.98],[2,.86,.24,.92],[2.12,.7,.36,.82]],p,3.6));
-    g.add(casco([[-1,.6,.8,.86],[-.4,.72,.7,1.3],[.3,.74,.7,1.42],[.9,.72,.7,1.36],[1.6,.58,.8,.98]],vidro(),3.2));
-    g.add(casco([[-.32,.58,1.26,1.34],[0,.63,1.24,1.44],[.7,.63,1.24,1.43],[1,.56,1.22,1.32]],p,3.4));
-    for(const x of [-1,1]){g.add(bola(luz("#f4fbff",1.4),x*.62,.64,-1.98,.2,.09,.12));g.add(caixa(.4,.14,.08,luz("#ff2018",1.5),x*.55,.78,2.06,.04));g.add(bola(p,x*.94,1.02,-.55,.13,.09,.1))}
-    rodas(g,.84,[-1.3,1.3],.37,.28);return g},
   mota(c){const g=new T.Group(),p=pintura(c),pr=preto(),fato=mat("#2a3038",{roughness:.8});
     for(const z of [-1.05,1.05]){const r=peca(new T.TorusGeometry(.4,.14,14,32).rotateY(Math.PI/2),pr,0,.52,z),d=peca(new T.CylinderGeometry(.3,.3,.08,24).rotateZ(Math.PI/2),prata(),0,.52,z);g.add(r,d)}
     g.add(casco([[-1.1,.1,.75,.95],[-.8,.26,.6,1.12],[-.2,.32,.4,1.16],[.4,.24,.5,.98],[1.1,.18,.85,1.06],[1.45,.08,1,1.12]],p,2.4));
@@ -79,20 +57,6 @@ const FEITIOS={
     g.add(casco([[-.45,.2,1.45,1.8],[-.2,.36,1.2,1.92],[.2,.36,1.04,1.8],[.5,.28,1.02,1.4]],fato,2.6));
     for(const x of [-1,1]){g.add(tubo(fato,[x*.33,1.68,-.2],[x*.46,1.32,-.55],.09));g.add(bola(pr,x*.46,1.28,-.6,.1));g.add(tubo(fato,[x*.24,1.12,.3],[x*.36,.95,-.2],.13));g.add(tubo(fato,[x*.36,.95,-.2],[x*.32,.5,.2],.1))}
     g.add(bola(p,0,2.08,-.3,.33,.34,.37));g.add(bola(vidro(),0,2.08,-.42,.28,.17,.29));return g},
-  foguetao(c){const g=new T.Group(),b=pintura("#f4f7fb"),p=pintura(c);
-    const perfil=(a,b0)=>a.map(([r,z])=>new T.Vector2(r,z)), lathe=(a,m)=>{const l=new T.Mesh(new T.LatheGeometry(perfil(a),40),m);m.side=T.DoubleSide;l.rotation.x=-Math.PI/2;return l};
-    const f=new T.Group();f.add(lathe([[0,-1.5],[.5,-1.5],[.62,-1.2],[.72,-.5],[.74,.1],[.68,.75]],b),lathe([[.68,.75],[.58,1.15],[.4,1.6],[.2,1.95],[0,2.15]],p),lathe([[.3,-1.75],[.46,-1.72],[.4,-1.48]],preto()));
-    for(const a of [Math.PI/2,Math.PI*7/6,Math.PI*11/6]){const s=new T.Shape();s.moveTo(.55,-.35);s.quadraticCurveTo(1.35,-.75,1.35,-1.85);s.quadraticCurveTo(1,-1.45,.5,-1.45);const e=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.1,bevelSize:.04,bevelThickness:.04,bevelSegments:3}).translate(0,0,-.05),p);const h=new T.Group();e.rotation.x=-Math.PI/2;h.add(e);h.rotation.z=a;f.add(h)}
-    const w=peca(new T.TorusGeometry(.27,.07,12,30).rotateX(Math.PI/2),prata(),0,.69,-.35);f.add(w,bola(vidro(),0,.62,-.35,.27,.13,.27));
-    const ch=(r,h,m)=>{const x=peca(new T.ConeGeometry(r,h,24).rotateX(Math.PI/2),m,0,0,1.65+h/2);f.add(x)};ch(.36,1.1,luz("#ff8a1c",1.3));ch(.2,.75,luz("#fff0a0",1.6));
-    f.position.y=1;f.scale.setScalar(.95);g.add(f);return g},
-  joaninha(c){const g=new T.Group(),p=pintura(c),pr=mat("#16191d",{roughness:.35,clearcoat:.8});
-    const R=[1.18,1.05,1.32];g.add(bola(p,0,.35,.2,...R));g.add(bola(pr,0,.32,.15,1.1,.6,1.28));
-    for(const [x,z] of [[.5,-.35],[.72,.3],[.42,.85],[.0,-.0]])for(const s of x?[-1,1]:[]){const h=1.05*Math.sqrt(Math.max(0,1-(x/R[0])**2-((z)/R[2])**2)),n=new T.Vector3(s*x/R[0]**2,h/R[1]**2,z/R[2]**2).normalize(),q=bola(pr,s*x,.35+h,.2+z,.23,.035,.23);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);g.add(q)}
-    for(let i=0;i<14;i++){const z=-.95+i*.155,h=1.05*Math.sqrt(Math.max(0,1-(z/R[2])**2));g.add(bola(pr,0,.35+h,.2+z,.035,.03,.1))}
-    g.add(bola(pr,0,.55,-1.15,.68,.58,.5));
-    for(const s of [-1,1]){g.add(bola(mat("#fff",{roughness:.2}),s*.36,.85,-1.38,.21,.23,.17));g.add(bola(pr,s*.37,.9,-1.5,.1,.12,.09));g.add(tubo(pr,[s*.2,1,-1.3],[s*.42,1.5,-1.6],.035));g.add(bola(p,s*.43,1.54,-1.62,.09));for(const z of [-.5,.2,.9])g.add(tubo(pr,[s*.95,.3,z],[s*1.42,.05,z+.1],.07))}
-    return g},
   descapotavel(c){const g=new T.Group(),p=pintura(c),pr=preto(),banco=mat("#8c2f2a",{roughness:.7});
     g.add(casco([[-2.05,.6,.3,.55],[-1.9,.86,.2,.72],[-1.2,.98,.16,.86],[-.4,.94,.16,.9],[.6,.94,.16,.92],[1.4,1,.18,1],[1.9,.9,.24,.94],[2.05,.68,.36,.8]],p,3));
     for(const z of [-1.28,1.28])for(const x of [-1,1])g.add(bola(p,x*.76,.56,z,.29,.46,.62));
@@ -103,24 +67,6 @@ const FEITIOS={
     for(const x of [-1,1]){g.add(bola(luz("#f4fbff",1.4),x*.62,.68,-1.84,.2,.13,.13));g.add(caixa(.36,.13,.08,luz("#ff2018",1.5),x*.56,.78,1.99,.04));g.add(bola(p,x*1.02,1.08,-.5,.14,.1,.1));g.add(peca(new T.CylinderGeometry(.07,.07,.12,14).rotateX(Math.PI/2),prata(),x*.42,.34,2))}
     g.add(caixa(1,.2,.06,pr,0,.44,-2,.04));rodas(g,.88,[-1.28,1.28],.4,.32);return g},
   /* bichos e companhia: vão num carrinho pequeno, redondo */
-  carrinho(c){const g=new T.Group(),p=pintura(c);
-    g.add(casco([[-1.75,.55,.3,.62],[-1.6,.86,.2,.86],[-.8,1.04,.16,1],[.8,1.04,.16,1.02],[1.6,.86,.2,.9],[1.75,.55,.32,.68]],p,2.8));
-    const a=peca(new T.TorusGeometry(.78,.1,14,36).rotateX(Math.PI/2),prata(),0,1,.05);g.add(a);
-    for(const x of [-1,1]){g.add(bola(luz("#f4fbff",1.4),x*.55,.66,-1.56,.2,.2,.14));g.add(bola(luz("#ff2018",1.5),x*.55,.68,1.58,.16,.16,.1))}
-    rodas(g,.86,[-1,1],.42,.34);return g},
-  gato(c){const g=FEITIOS.carrinho(c),l=mat("#f39a3d",{roughness:.65}),b=mat("#fff3e2",{roughness:.65}),pr=preto(),rosa=mat("#ff8fa3");
-    g.add(casco([[-.55,.3,.9,1.3],[-.3,.55,.8,1.7],[.3,.55,.8,1.7],[.6,.3,.9,1.3]],l,2.3));g.add(bola(l,0,2.05,-.12,.78,.66,.66));g.add(bola(b,0,1.86,-.62,.36,.24,.22));g.add(bola(rosa,0,1.98,-.83,.07,.05,.05));
-    for(const s of [-1,1]){const o=peca(new T.ConeGeometry(.26,.5,20),l,s*.48,2.68,-.1);o.rotation.z=-s*.28;g.add(o);const i=peca(new T.ConeGeometry(.14,.32,18),rosa,s*.47,2.66,-.24);i.rotation.z=-s*.28;g.add(i);
-      g.add(bola(mat("#fff",{roughness:.2}),s*.31,2.18,-.66,.17,.19,.1));g.add(bola(pr,s*.3,2.18,-.75,.09,.12,.05));g.add(tubo(l,[s*.42,1.4,-.35],[s*.5,1.12,-.75],.12))}
-    for(const z of [-.05,.2,.42])g.add(bola(mat("#c96a1c"),0,2.05+.66*Math.sqrt(1-((z+.12)/.7)**2)-.015,z,.3,.04,.06));
-    g.add(tubo(l,[0,1.15,.7],[.25,1.75,1.05],.1),tubo(l,[.25,1.75,1.05],[.12,2.2,1.12],.1),bola(b,.12,2.26,1.12,.13));return g},
-  robo(c){const g=FEITIOS.carrinho("#e9edf2"),p=pintura(c),pr=preto(),br=mat("#f4f6f9",{roughness:.3,clearcoat:1});
-    g.add(caixa(1,.8,.75,br,0,1.35,.05,.16));g.add(caixa(1.36,1,.95,p,0,2.2,0,.24));g.add(caixa(1.06,.62,.1,vidro(),0,2.22,-.47,.16));
-    for(const s of [-1,1]){g.add(bola(luz("#7df3ff",1.6),s*.25,2.28,-.54,.11,.15,.05));g.add(peca(new T.CylinderGeometry(.2,.2,.16,22).rotateZ(Math.PI/2),prata(),s*.76,2.2,0));g.add(tubo(prata(),[s*.56,1.5,0],[s*.5,1.15,-.65],.09))}
-    g.add(caixa(.34,.06,.05,luz("#7df3ff",1.4),0,2.04,-.54,.02));g.add(tubo(prata(),[0,2.7,0],[0,3,0],.035),bola(luz("#ff5b3a",1.4),0,3.05,0,.1));g.add(bola(luz("#ffd43b",1.2),0,1.4,-.36,.11,.11,.05));return g},
-  seta(c){const g=new T.Group(),s=new T.Shape();s.moveTo(0,1.75);s.lineTo(1.3,-1.35);s.quadraticCurveTo(1.36,-1.62,1.08,-1.5);s.lineTo(0,-.95);s.lineTo(-1.08,-1.5);s.quadraticCurveTo(-1.36,-1.62,-1.3,-1.35);s.closePath();
-    const ex=(m,e,d,y)=>{const x=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelSize:e,bevelThickness:.12,bevelSegments:6,curveSegments:10}),m);x.rotation.x=-Math.PI/2;x.position.y=y;return x};
-    g.add(ex(mat("#fff",{roughness:.35,clearcoat:1}),.28,.12,.15),ex(pintura(c),.06,.2,.35));return g}
 };
 
 /* redondinhos com cara: olhos grandes e sorriso, virados para a frente (-z) */
@@ -132,33 +78,51 @@ Object.assign(FEITIOS,{
   navegacao(c){const g=new T.Group(),s=new T.Shape();s.moveTo(0,1.42);s.lineTo(1.04,-1.02);s.quadraticCurveTo(1.12,-1.32,.82,-1.2);s.lineTo(0,-.78);s.lineTo(-.82,-1.2);s.quadraticCurveTo(-1.12,-1.32,-1.04,-1.02);s.closePath();
     g.add(peca(new T.CylinderGeometry(2.12,2.22,.2,64),mat("#fff",{roughness:.28,clearcoat:1}),0,.2,0),peca(new T.CylinderGeometry(1.86,1.86,.06,64),mat(new T.Color(c).multiplyScalar(.72),{roughness:.85}),0,.33,0));
     const x=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.3,bevelSize:.12,bevelThickness:.14,bevelSegments:6,curveSegments:12}),mat("#fff",{roughness:.22,clearcoat:1}));x.rotation.x=-Math.PI/2;x.position.set(0,.5,.08);g.add(x);return g},
-  mini(c){const g=new T.Group(),p=pintura(c);
-    g.add(casco([[-1.55,.6,.42,.78],[-1.35,.98,.3,1.05],[-.6,1.14,.26,1.22],[.7,1.16,.26,1.26],[1.35,1,.3,1.16],[1.58,.62,.42,.88]],p,3));
-    g.add(casco([[-1,.62,.95,1.15],[-.72,.92,.95,1.95],[.1,1,.95,2.2],[.85,.92,.95,2],[1.2,.6,.95,1.3]],p,2.8));
-    g.add(casco([[-1.06,.5,1.12,1.3],[-.86,.78,1.08,1.9],[-.6,.84,1.08,1.96]],vidro(),3));g.add(casco([[.8,.72,1.2,1.84],[1,.68,1.2,1.78],[1.2,.5,1.25,1.5]],vidro(),3));
-    for(const s of [-1,1]){g.add(caixa(.06,.5,.8,vidro(),s*.97,1.55,.1,.03));g.add(bola(luz("#ff2018",1.5),s*.68,.86,1.5,.15,.13,.08));g.add(bola(mat("#ff9db0"),s*.74,.66,-1.42,.14,.09,.08))}
-    rodas(g,1.02,[-.92,.95],.4,.34);cara(g,1.5,-1.02,.36,.3,false);
-    const b=new T.Mesh(new T.TorusGeometry(.26,.05,10,24,Math.PI),preto());b.rotation.z=Math.PI;b.position.set(0,.82,-1.53);g.add(b);
-    g.add(tubo(prata(),[.5,2.05,.55],[.62,2.75,.75],.03),bola(luz("#ffd43b",1.1),.62,2.8,.76,.11));return g},
-  dino(c){const g=new T.Group(),p=pintura(c),b=mat("#fff1cf",{roughness:.6}),e=mat("#ffb52e",{roughness:.4});
-    g.add(bola(p,0,1.05,.2,.95,.9,1.02),bola(b,0,.98,-.16,.7,.7,.78),bola(p,0,2.12,-.32,.8,.68,.76),bola(p,0,1.88,-.88,.56,.36,.44));cara(g,2.42,-.84,.36,.22,false);
-    for(const s of [-1,1])g.add(bola(preto(),s*.17,1.98,-1.28,.05,.05,.04),bola(p,s*.6,.3,-.25,.32,.26,.46),tubo(p,[s*.72,1.35,-.35],[s*.62,1.2,-.85],.13),bola(mat("#ff9db0"),s*.55,1.95,-.98,.12,.08,.08));
-    g.add(tubo(p,[0,.75,.9],[0,.5,1.65],.4),tubo(p,[0,.5,1.65],[0,.62,2.25],.22));
-    for(const [y,z,r,i] of [[2.86,-.2,.24,-.1],[2.55,.42,.28,.75],[1.95,.95,.32,1.05],[1.35,1.3,.3,1.05],[.98,1.75,.22,.5]]){const k=peca(new T.ConeGeometry(r,r*1.9,4),e,0,y,z);k.rotation.x=i;g.add(k)}return g},
-  pinguim(c){const g=new T.Group(),n=mat("#26303f",{roughness:.45,clearcoat:.5}),b=mat("#fff",{roughness:.5}),o=mat("#ff9d1c",{roughness:.45}),p=pintura(c);
-    g.add(bola(n,0,1.15,.05,1.02,1.1,.95),bola(b,0,1.08,-.24,.78,.9,.78),bola(n,0,2.3,0,.84,.76,.78));for(const s of [-1,1])g.add(bola(b,s*.3,2.24,-.42,.4,.46,.38),bola(o,s*.44,.16,-.5,.36,.14,.5));
-    cara(g,2.4,-.74,.29,.2,false);const k=peca(new T.ConeGeometry(.2,.46,20),o,0,2.12,-.98);k.rotation.x=-Math.PI/2;g.add(k);
-    for(const s of [-1,1]){const a=bola(n,s*1.06,1.2,.05,.17,.7,.4);a.rotation.z=s*.3;g.add(a)}
-    const l=new T.Mesh(new T.TorusGeometry(.78,.19,14,40),p);l.rotation.x=Math.PI/2;l.position.y=1.76;g.add(l);g.add(caixa(.36,.9,.16,p,.36,1.34,.98,.07));return g}
 });
 
-let R, cena, cam, dono, halo, atual="", feitos=new Map();
+/* Os novos: formas contínuas, esculpidas por ferramentas/bonecos e guardadas em bonecos/*.bin
+   (cabeçalho JSON com [material, pontos, índices] e, por peça, posições, normais e triângulos) */
+const NOVOS=new Set(["carro","desportivo","suv","carrinha","pickup","taxi","camiao","formula","aguia","foguetao","seta"]);
+const TINTA={
+  pintura:c=>({color:c,roughness:.34,clearcoat:1,clearcoatRoughness:.04}),vidro:()=>({color:"#0b1016",roughness:.06,clearcoat:1}),
+  farol:()=>({color:"#f4f8ff",roughness:.12,emissive:"#dfeaff",emissiveIntensity:.12,clearcoat:1}),travao:()=>({color:"#d0101c",emissive:"#ff1420",emissiveIntensity:.55,roughness:.15,clearcoat:1}),
+  plastico:()=>({color:"#16181c",roughness:.55}),pneu:()=>({color:"#131417",roughness:.8}),jante:()=>({color:"#dfe4ea",roughness:.22,metalness:.75}),matricula:()=>({color:"#f3f5f7",roughness:.5}),
+  branco:()=>({color:"#fff",roughness:.25,clearcoat:1}),olho:()=>({color:"#0e0c0e",roughness:.05,clearcoat:1}),
+  cor:c=>({color:c,roughness:.5,clearcoat:.35,clearcoatRoughness:.3}),chama:c=>({color:c,emissive:c,emissiveIntensity:.8})
+};
+const pecas=new Map(), pedidos=new Map();
+export const pronto=t=>!NOVOS.has(t)||pecas.has(t);
+export const carregar=t=>{
+  if(pronto(t))return Promise.resolve();
+  if(!pedidos.has(t))pedidos.set(t,(async()=>{
+    const r=await fetch(`bonecos/${t}.bin`);if(!r.ok)throw Error(r.status);
+    const b=await r.arrayBuffer(), n=new DataView(b).getUint32(0,true), l=[];let o=4+n;
+    const tira=(T_,q)=>{const a=new T_(b,o,q);o+=a.byteLength;o+=-o&3;return a};
+    for(const [m,nv,ni] of JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)))){
+      const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(tira(Int16Array,nv*3),3,true));g.setAttribute("normal",new T.BufferAttribute(tira(Int8Array,nv*3),3,true));g.setIndex(new T.BufferAttribute(tira(Uint16Array,ni),1));l.push([m,g]);
+    }
+    pecas.set(t,l);
+  })().catch(e=>{pedidos.delete(t);throw e}));
+  return pedidos.get(t);
+};
+function montar(t,c){
+  const g=new T.Group();
+  for(const [m,q] of pecas.get(t)){const [k,x]=m.split(":"), p=new T.Mesh(q,new T.MeshPhysicalMaterial(TINTA[k](x||c)));p.scale.setScalar(4);g.add(p)}
+  /* todos do mesmo tamanho no mapa */
+  const z=new T.Box3().setFromObject(g).getSize(new T.Vector3());g.scale.setScalar(4.5/Math.max(z.x*1.08,z.y*1.3,z.z));
+  return g;
+}
+
+let R, cena, luzes, cam, dono, halo, atual="", feitos=new Map();
 function preparar(){
   R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.02;
-  /* reflexos: um estúdio simples, com painéis de luz */
-  const e=new T.Scene(), painel=(c,i,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};
-  e.background=new T.Color("#7d8896");painel("#fff",7,6,4,0,7,2);painel("#fff",4,3,6,-7,4,0);painel("#dcebff",3,3,6,7,4,-2);painel("#fff",2.5,8,2,0,4,8);painel("#2c333c",1,30,30,0,-4,0);
-  const pm=new T.PMREMGenerator(R);cena=new T.Scene();cena.environment=pm.fromScene(e,.03).texture;pm.dispose();
+  /* reflexos: um estúdio simples, com painéis de luz; os novos têm um mais contrastado */
+  const pm=new T.PMREMGenerator(R), estudio=(fundo,l,q)=>{const e=new T.Scene();e.background=new T.Color(fundo);
+    for(const [c,i,w,h,x,y,z] of l){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)}
+    return pm.fromScene(e,q).texture};
+  luzes=[estudio("#7d8896",[["#fff",7,6,4,0,7,2],["#fff",4,3,6,-7,4,0],["#dcebff",3,3,6,7,4,-2],["#fff",2.5,8,2,0,4,8],["#2c333c",1,30,30,0,-4,0]],.03),
+    estudio("#59606c",[["#fff",3.2,7,3,0,7,3.5],["#fff",2.2,2.5,7,-7,3.5,0],["#dcebff",1.6,2.5,7,7,3.5,-1],["#fff",1.3,9,1.6,0,3.5,8],["#fff",1.3,9,1.6,0,3.5,-8],["#1d2127",1,30,30,0,-4,0]],.02)];
+  pm.dispose();cena=new T.Scene();
   const s=new T.DirectionalLight("#fff",1.7);s.position.set(-3,7,3);cena.add(s);
   cam=new T.PerspectiveCamera(26,1,.1,60);
   /* sombra suave no chão */
@@ -169,13 +133,15 @@ function preparar(){
   halo=new T.Group();chao(new T.CircleGeometry(2.75,64),"#5f79ff",.2);chao(new T.RingGeometry(2.68,2.8,64),"#5f79ff",.75);cena.add(halo);
 }
 /* Desenha o boneco na tela 2D; graus: para onde aponta em relação ao cimo do ecrã; inclina: a do mapa (0 = de cima) */
+/* antes, carregar(tipo) */
 export function desenhar3d(tela,tipo,cor,graus,inclina,aureola=true){
   if(!R)preparar();
   halo.visible=aureola;
   const k=tipo+cor;
   if(k!==atual){
-    if(!feitos.has(k)){feitos.set(k,FEITIOS[tipo](cor))}
+    if(!feitos.has(k)){feitos.set(k,NOVOS.has(tipo)?montar(tipo,cor):FEITIOS[tipo](cor))}
     if(dono.children[1])dono.remove(dono.children[1]);dono.add(feitos.get(k));atual=k;
+    const novo=NOVOS.has(tipo);cena.environment=luzes[+novo];R.toneMapping=novo?T.NoToneMapping:T.ACESFilmicToneMapping;
   }
   const n=tela.width;R.setSize(n,n,false);
   dono.rotation.y=-graus*Math.PI/180;
