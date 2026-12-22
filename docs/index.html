@@ -57,8 +57,8 @@ button:disabled{opacity:.45;cursor:default}
 #atalhos{flex:none;display:flex;gap:4px;margin:12px -12px 0;padding:0 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
 #atalhos::-webkit-scrollbar{display:none}
 #atalhos button{flex:none;width:78px;padding:2px 0 4px;font-size:13px;font-weight:600;text-align:center}
-#atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:18px;background:var(--c,var(--cor));color:#fff;pointer-events:none}
-#atalhos [data-a] svg{background:var(--c,#1f7bea)}
+#atalhos svg{display:block;width:52px;height:52px;margin:0 auto 6px;padding:13px;border-radius:18px;background:var(--quadro);color:var(--letra);pointer-events:none}
+#atalhos [data-a] svg{color:#0b84e8}:root[data-tema=escuro] #atalhos [data-a] svg{color:#35b6ff}
 #instalar{align-self:center;min-height:44px;margin:6px 0 -8px;padding:0 14px;font-size:16px;color:var(--cor)}
 #lista{margin-top:10px;overflow:auto;max-height:min(52vh,420px)}
 #lista h2{font-size:15px;font-weight:600;color:var(--fraca);margin:0;padding:8px 0 2px}
@@ -274,14 +274,14 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div id="atalhos">
     <button data-a="casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.500 12 4l9 7.500M6 10v10h12V10"/></svg>Casa</button>
     <button data-a="trabalho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V4h6v4M3 13h18"/></svg>Trabalho</button>
-    <button data-a="favoritos" style="--c:#c98a00"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.800-4.600 4.300 1.200 6.200-5.600-3.100L6.400 20l1.200-6.200L3 9.500l6.300-.800Z"/></svg>Favoritos</button>
-    <button data-p="amenity:fuel" style="--c:#e8590c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V5h9v15M3.500 20h12M7.500 8.500h4M14 11h2.500v5.500a1.500 1.500 0 0 0 3 0V9L17 6.500"/></svg>Combustível</button>
-    <button data-p="amenity:charging_station" style="--c:#0ca678"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13.500h5L10.500 21 18 10.500h-5Z"/></svg>Carregar</button>
-    <button data-p="amenity:parking" style="--c:#1c7ed6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 19V5h5a4.200 4.200 0 0 1 0 8.500h-5"/></svg>Parques</button>
-    <button data-p="amenity:restaurant" style="--c:#c2255c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21v-7h-2.500V7q0-3 2.500-4Z"/></svg>Comer</button>
-    <button data-p="amenity:cafe" style="--c:#8a5a2b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM17 10.500h1.500a2 2 0 0 1 0 4.500H17M9 3v2.500M13 3v2.500"/></svg>Café</button>
-    <button data-p="amenity:pharmacy" style="--c:#2b8a3e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500Z"/></svg>Farmácia</button>
-    <button data-p="shop:supermarket" style="--c:#7048e8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500L8 15h9.500L20 7.500H6.500"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></svg>Compras</button>
+    <button data-a="favoritos"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.700 5.700 6.300.800-4.600 4.300 1.200 6.200-5.600-3.100L6.400 20l1.200-6.200L3 9.500l6.300-.800Z"/></svg>Favoritos</button>
+    <button data-p="amenity:fuel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V5h9v15M3.500 20h12M7.500 8.500h4M14 11h2.500v5.500a1.500 1.500 0 0 0 3 0V9L17 6.500"/></svg>Combustível</button>
+    <button data-p="amenity:charging_station"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13.500h5L10.500 21 18 10.500h-5Z"/></svg>Carregar</button>
+    <button data-p="amenity:parking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 19V5h5a4.200 4.200 0 0 1 0 8.500h-5"/></svg>Parques</button>
+    <button data-p="amenity:restaurant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21v-7h-2.500V7q0-3 2.500-4Z"/></svg>Comer</button>
+    <button data-p="amenity:cafe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4ZM17 10.500h1.500a2 2 0 0 1 0 4.500H17M9 3v2.500M13 3v2.500"/></svg>Café</button>
+    <button data-p="amenity:pharmacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500Z"/></svg>Farmácia</button>
+    <button data-p="shop:supermarket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500L8 15h9.500L20 7.500H6.500"/><circle cx="9" cy="19" r="1.300"/><circle cx="16.500" cy="19" r="1.300"/></svg>Compras</button>
   </div>
   <div id="lista" hidden></div>
   <button id="instalar" hidden>Instalar a app</button>
