@@ -544,20 +544,25 @@ async function pesquisar(q,onde=ondeProcurar()){
         else if(!ruas.length)f.nossos=unir(await procurar(q,c0),f.nossos);
       }
     })()),
-    fim((async()=>{const l=(await deFora(q,c0,c.signal,onde)).filter(d=>(!onde.length||!d.pais||onde.includes(d.pais))&&(d.terra||condiz(e?e.resto:q,d.nome+" "+d.morada))&&!f.nossos.some(n=>n.tipo==="y"&&d.terra&&n.nome===d.nome&&dist(n.p,d.p)<15000));f.terras=l.filter(d=>d.terra&&simples(d.nome).startsWith(simples(q).slice(0,40)));f.osm=l.filter(d=>!f.terras.includes(d));if(e&&!f.portas.length)f.portas=await portasINE(q,l.filter(d=>d.rua).map(d=>d.f),null,c.signal)})()),
+    fim((async()=>{const l=(await deFora(q,c0,c.signal,onde)).filter(d=>(!onde.length||!d.pais||onde.includes(d.pais))&&(d.terra||condiz(e?e.resto:q,d.nome+" "+d.morada))&&!f.nossos.some(n=>n.tipo==="y"&&d.terra&&n.nome===d.nome&&dist(n.p,d.p)<15000));f.terras=l.filter(d=>d.terra&&(simples(d.nome).startsWith(simples(q).slice(0,40))||condiz(q,d.nome)));f.osm=l.filter(d=>!f.terras.includes(d));if(e&&!f.portas.length)f.portas=await portasINE(q,l.filter(d=>d.rua).map(d=>d.f),null,c.signal)})()),
     fim(chave?noTomTom(q,c0,c.signal,onde).then(l=>{f.tt=l}):Promise.resolve())
   ]);
 }
 /* OpenStreetMap: Photon e, se falhar, Nominatim. Vai só a zona (cerca de 1 km), não a posição exata. */
 async function deFora(q,c0,signal,onde){
-  const pede=async outra=>{
-    const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit",onde.length>1?"20":"7");
+  const pede=async(outra,onde)=>{
+    const u=new URL(outra?MORADAS:MORADAS2);u.searchParams.set("q",q);u.searchParams.set("limit",onde.length>1?"20":"8");
     if(outra){u.searchParams.set("lang","default");u.searchParams.set("lon",c0[0].toFixed(2));u.searchParams.set("lat",c0[1].toFixed(2));if(onde.length===1)u.searchParams.set("countrycode",onde[0])}
     else{u.searchParams.set("format","geocodejson");u.searchParams.set("addressdetails","1");u.searchParams.set("accept-language","pt");u.searchParams.set("viewbox",[c0[0]-.5,c0[1]+.5,c0[0]+.5,c0[1]-.5].map(x=>x.toFixed(2)).join());if(onde.length)u.searchParams.set("countrycodes",onde.join().toLowerCase())}
     const r=await fetch(u,{signal});if(!r.ok)throw new Error(r.status);
     return (await r.json()).features.map(f=>{const p=f.properties.geocoding||f.properties;return {...local(f),f,pais:(p.countrycode||p.country_code||"").toUpperCase(),terra:p.osm_key==="place"||p.osm_value==="administrative",rua:!!p.street||p.osm_key==="highway"}});
   };
-  try{return await pede(true)}catch(e){if(signal.aborted||!navigator.onLine)throw e;await new Promise(r=>setTimeout(r,1200));if(signal.aborted)throw e;return pede(false)}
+  /* vários países: pergunta por cada um, senão o que está mais perto tapa os outros */
+  try{
+    if(onde.length<2||onde.length>4)return await pede(true,onde);
+    const l=(await Promise.allSettled(onde.map(k=>pede(true,[k])))).filter(r=>r.status==="fulfilled").map(r=>r.value);if(!l.length)throw new Error("fotão");
+    const o=[];for(let i=0;l.some(x=>x[i]);i++)for(const x of l)if(x[i])o.push(x[i]);return o;
+  }catch(e){if(signal.aborted||!navigator.onLine)throw e;await new Promise(r=>setTimeout(r,1200));if(signal.aborted)throw e;return pede(false,onde)}
 }
 $("q").oninput=()=>{
   const q=$("q").value.trim();$("limpar").hidden=!$("q").value;clearTimeout(tQ);
@@ -1372,7 +1377,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v51", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v52", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
