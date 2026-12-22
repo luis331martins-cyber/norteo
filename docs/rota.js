@@ -61,10 +61,30 @@ export function preparar(r){
     passos.push({...frase(p),em:d,t,dist:p.distance,dur:p.duration});
     d+=p.distance*escala;t+=p.duration;
   }
-  return {pts,cum,total,distancia:r.distance,duracao:r.duration,passos};
+  const estradas=somar(r.legs.flatMap(l=>l.steps).map(p=>[(p.ref||"").split(";")[0].trim()||p.name,p.distance]));
+  return {pts,cum,total,distancia:r.distance,duracao:r.duration,passos,estradas};
 }
 /* Resposta do TomTom → a mesma rota, com as demoras de trânsito e os troços onde estão */
 const SETA_TT=[[/^ARRIVE|WAYPOINT/,"chegada"],[/ROUNDABOUT_CROSS/,"rotunda-frente"],[/ROUNDABOUT_RIGHT/,"rotunda-dir"],[/ROUNDABOUT_LEFT/,"rotunda-esq"],[/ROUNDABOUT_BACK/,"rotunda-volta"],[/UTURN/,"volta"],[/FERRY/,"barco"],[/SHARP_LEFT/,"tudo-esq"],[/SHARP_RIGHT/,"tudo-dir"],[/TURN_LEFT/,"vira-esq"],[/TURN_RIGHT/,"vira-dir"],[/KEEP_LEFT/,"mantem-esq"],[/KEEP_RIGHT/,"mantem-dir"],[/BEAR_LEFT/,"leve-esq"],[/BEAR_RIGHT/,"leve-dir"],[/EXIT_LEFT/,"sai-esq"],[/EXIT/,"sai-dir"],[/ENTER_|RAMP/,"entra"],[/DEPART/,"partida"]];
+const somar=(l)=>{const e={};for(const [n,d] of l)if(n)e[n]=(e[n]||0)+d;return e};
+/* A estrada que distingue cada trajeto dos outros: "A 1", "A 9"… */
+export function porOnde(l){
+  return l.map((r,i)=>{let m="",v=0;for(const [n,d] of Object.entries(r.estradas||{})){const x=d-Math.max(0,...l.map((o,k)=>k===i?0:o.estradas?.[n]||0));if(x>v){v=x;m=n}}return m});
+}
+/* Quanto do percurso b passa por cima do percurso a, de 0 a 1 */
+export function parecida(a,b){
+  const n=Math.min(40,b.pts.length);let s=0;for(let i=0;i<n;i++)s+=colar(a,b.pts[Math.floor(i*(b.pts.length-1)/Math.max(1,n-1))]).fora<60;return s/n;
+}
+/* O que falta de um percurso a partir do ponto c (o que colar devolve): para reaproveitar um percurso guardado a meio do caminho */
+export function cortar(r,c){
+  const pts=[c.ponto,...r.pts.slice(c.i+1)], cum=[0];
+  for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
+  let k=0;while(k<r.passos.length-1&&r.passos[k+1].em<=c.em)k++;
+  const p=r.passos[k], f=p.dist?Math.max(0,Math.min(1,1-(c.em-p.em)/((r.passos[k+1]?.em??r.total)-p.em||1))):1, t0=p.t+p.dur*(1-f);
+  const passos=r.passos.slice(k).map((q,i)=>i?{...q,em:q.em-c.em,t:q.t-t0}:{...q,em:0,t:0,dist:q.dist*f,dur:q.dur*f});
+  return {pts,cum,total:cum[cum.length-1],distancia:passos.reduce((a,q)=>a+q.dist,0),duracao:passos.reduce((a,q)=>a+q.dur,0),passos,
+    ...r.limites&&{limites:r.limites.map(l=>({...l,de:l.de-c.em,ate:l.ate-c.em})).filter(l=>l.ate>0)}};
+}
 export function prepararTomTom(r){
   const pts=r.legs.flatMap(l=>l.points).map(p=>[p.longitude,p.latitude]), cum=[0];
   for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+dist(pts[i-1],pts[i]));
@@ -78,7 +98,8 @@ export function prepararTomTom(r){
   });
   const transito=(r.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>({de:x.startPointIndex,ate:x.endPointIndex,em:cum[x.startPointIndex],fim:cum[x.endPointIndex],
     nivel:x.magnitudeOfDelay||0,atraso:x.delayInSeconds||0,tipo:x.simpleCategory}));
-  return {pts,cum,total,distancia:s.lengthInMeters,duracao:s.travelTimeInSeconds,passos,transito,atraso:s.trafficDelayInSeconds||0,
+  const estradas=somar(ins.map((i,k)=>[(i.roadNumbers||[])[0]||i.street,passos[k].dist]));
+  return {pts,cum,total,estradas,distancia:s.lengthInMeters,duracao:s.travelTimeInSeconds,passos,transito,atraso:s.trafficDelayInSeconds||0,
     limites:(r.sections||[]).filter(x=>x.sectionType==="SPEED_LIMIT"&&x.maxSpeedLimitInKmh).map(x=>({de:cum[x.startPointIndex],ate:cum[x.endPointIndex],kmh:x.maxSpeedLimitInKmh}))};
 }
 export const nomeTransito=t=>({JAM:"Trânsito",ROAD_WORK:"Obras",ROAD_CLOSURE:"Estrada cortada"})[t.tipo]||"Demora";

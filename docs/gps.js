@@ -3,7 +3,7 @@ import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import * as radares from "./radares.js";
 import {emPortugal,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
-import {dist,rumo,metros,tempo,preparar,prepararTomTom,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
+import {dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
@@ -31,7 +31,7 @@ let chave=ler("tomtom",""), verTransito=ler("verTransito",true);
 let eu=null;            // {p:[lon,lat], prec, rumo, vel}
 let destino=null;       // {nome, morada, p}
 let modo=ler("modo","car");if(!PERCURSO[modo])modo="car";
-let rota=null, viagem=null, centrar=true, pediu=0;
+let rota=null, opcoes=[], viagem=null, centrar=true, pediu=0;
 
 /* ---------- avisos ---------- */
 let tAviso;
@@ -89,7 +89,7 @@ function verSat(){if(eSat()&&satAgora!==JSON.stringify(satQual()))estilo()}
 const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
 setInterval(rever,6e4);
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
-const geo=()=>({type:"FeatureCollection",features:rota?[troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
+const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).flatMap((r,i)=>r===rota?[]:[{...troco(r.pts,-2),id:i}]),troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
 function camadaTransito(){
   if(!mapa?.getLayer("rota"))return;
@@ -224,6 +224,7 @@ mapa?.on("moveend",locaisNoMapa);
 /* tocar num local ou num número: ir até lá */
 mapa?.on("click",e=>{
   if(viagem)return;const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
+  if(opcoes.length>1&&mapa.getLayer("rota")){const f=mapa.queryRenderedFeatures([[x-r,y-r],[x+r,y+r]],{layers:["rota"]}).map(f=>f.properties.nivel);if(f.includes(-1))return;if(f.includes(-2)){const p=onde, k=opcoes.map((o,i)=>[o===rota?1/0:colar(o,p).fora,i]).sort((a,b)=>a[0]-b[0])[0][1];return escolherTrajeto(k)}}
   const s=mapa.getLayer("locais")&&mapa.queryRenderedFeatures([[x-6,y-6],[x+6,y+6]],{layers:["locais"]})[0]?.properties;
   if(s)return abrirLocal({nome:s.nome,tipo:s.tipo,morada:"",p:[s.x,s.y]});
   if(!mapa.getLayer("ine"))return;
@@ -282,7 +283,7 @@ if(mapa){
     const estrada=cs.map(c=>c["source-layer"]).lastIndexOf("transportation"), antes=estrada<0?undefined:cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
     mapa.addSource("rota",{type:"geojson",data:geo()});
     mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()&&!eSat()?"#0a0f2a":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
-    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-1,noite()?"#7f9bff":"#3457f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
+    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-2,noite()&&!eSat()?"#566089":"#9aa3b8",-1,noite()?"#7f9bff":"#3457f0",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
     predios();camadaTransito();radaresNoMapa();
     portasFeitas=null;portasNoMapa();locaisFeitos=null;locaisNoMapa();
   });
@@ -384,7 +385,7 @@ function ligarGps(){
   if(!navigator.geolocation)return aviso("Este browser não dá acesso à localização.",0);
   if(gps!=null)navigator.geolocation.clearWatch(gps);
   gps=navigator.geolocation.watchPosition(posicao,e=>{
-    if(e.code===1){eu=null;aviso("Sem acesso à localização. Autoriza-a nas Definições do telemóvel para veres o percurso.",9000);if(destino&&!rota)resumo("Sem a tua localização não dá para calcular o percurso. Podes abrir noutra app.",true)}
+    if(e.code===1){eu=null;aviso("Sem acesso à localização. Autoriza-a nas Definições do telemóvel para veres o percurso.",9000);if(destino&&!rota)resumo("Sem a tua localização não dá para calcular o percurso. Autoriza-a, ou abre noutra app.",true,true)}
     else if(!eu)aviso("Ainda sem sinal de GPS.");
   },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 }
@@ -955,7 +956,7 @@ function abrir(d,lembrar=true){
   if(mapa){pontoFim.setLngLat(d.p).addTo(mapa);mapa.easeTo({center:d.p,zoom:14,padding:margens()})}
   porModo(modo);
 }
-function fechar(){document.body.classList.remove("destino");destino=null;rota=null;pediu++;$("painel").hidden=true;pontoFim?.remove();desenhar();porCentrar(true);velocidade()}
+function fechar(){document.body.classList.remove("destino");destino=null;rota=null;opcoes=[];clearTimeout(tOutra);pediu++;$("painel").hidden=true;pontoFim?.remove();desenhar();porCentrar(true);velocidade()}
 $("fechar").onclick=fechar;
 function porModo(m){
   modo=m;guardar("modo",m);
@@ -964,18 +965,19 @@ function porModo(m){
   calcular();
 }
 $("modos").onclick=e=>{const m=e.target.closest("button")?.dataset.m;if(m)porModo(m)};
-function resumo(t,erro){$("resumo").className=erro?"erro":"";$("resumo").textContent=t}
+/* as outras apps só aparecem quando o Rumo não consegue mesmo dar o percurso */
+function resumo(t,erro,outras){$("resumo").className=erro?"erro":"";$("resumo").textContent=t;$("recurso").hidden=!outras}
 
 /* Percurso de carro com trânsito */
 async function pedirTomTom(){
   const u=new URL(`${TT}routing/1/calculateRoute/${[eu.p,destino.p].map(p=>p[1]+","+p[0]).join(":")}/json`);
-  for(const [k,v] of Object.entries({key:chave,traffic:"true",travelMode:"car",instructionsType:"text",language:"pt-PT",sectionType:"traffic"}))u.searchParams.set(k,v);
+  for(const [k,v] of Object.entries({key:chave,traffic:"true",travelMode:"car",instructionsType:"text",language:"pt-PT",sectionType:"traffic",maxAlternatives:!viagem||viagem.minha?"2":"0"}))u.searchParams.set(k,v);
   u.searchParams.append("sectionType","speedLimit");
   for(const [k,v] of [["portagens","tollRoads"],["autoestradas","motorways"],["barcos","ferries"]])if(def[k])u.searchParams.append("avoid",v);
   if(eu.rumo!=null)u.searchParams.set("vehicleHeading",Math.round(eu.rumo)%360);
-  const r=await fetch(u,{signal:AbortSignal.timeout?.(12000)});
+  const r=await fetch(u,{signal:AbortSignal.timeout?.(9000)});
   if(!r.ok)throw Object.assign(new Error("tomtom"),{estado:r.status});
-  return prepararTomTom((await r.json()).routes[0]);
+  const l=(await r.json()).routes;return [prepararTomTom(l[0]),...l.slice(1).flatMap(x=>{try{return [prepararTomTom(x)]}catch(e){return []}})];
 }
 const semTransito=e=>e===401||e===403?"O TomTom não aceitou a chave do trânsito.":e===429?"Chegaste ao limite de pedidos do TomTom.":"O TomTom não respondeu.";
 let queixa=0;
@@ -989,32 +991,69 @@ async function pedir(){
       if(Date.now()-queixa>6e5){queixa=Date.now();aviso(semTransito(e.estado)+" O percurso não conta com o trânsito.",8000)}
     }
   }
-  const r=await fetch(`https://routing.openstreetmap.de/${PERCURSO[modo]}/${eu.p.join()};${destino.p.join()}?overview=full&geometries=geojson&steps=true`,{signal:AbortSignal.timeout?.(20000)});
-  const j=await r.json().catch(()=>({}));
-  if(n!==pediu)return null;              // entretanto mudou o destino ou o modo
-  if(j.code==="NoRoute"||j.code==="NoSegment")throw new Error("caminho");
-  if(!r.ok||j.code!=="Ok")throw new Error("servico");
-  return preparar(j.routes[0]);
+  try{const r=await pedirLivre();return n===pediu?r:null}   // null: entretanto mudou o destino ou o modo
+  catch(e){if(n!==pediu)return null;throw e}
+}
+/* Percurso sem chave, em dois serviços: se o primeiro falhar ou demorar mais de 4 segundos, pede-se também ao segundo e fica o que responder antes.
+   A pé e de bicicleta só há um, e repete-se o pedido. */
+async function pedirLivre(){
+  const um=`https://routing.openstreetmap.de/${PERCURSO[modo]}/`, dois=modo==="car"?"https://router.project-osrm.org/route/v1/driving/":um, sitios=`${eu.p.join()};${destino.p.join()}`;
+  const fim=new AbortController(), prazo=setTimeout(()=>fim.abort(),25000);
+  const a=async base=>{
+    const r=await fetch(`${base}${sitios}?overview=full&geometries=geojson&steps=true&alternatives=${!viagem||viagem.minha?3:"false"}`,{signal:fim.signal}), j=await r.json().catch(()=>({}));
+    if(j.code==="NoRoute"||j.code==="NoSegment")throw new Error("caminho");
+    if(!r.ok||j.code!=="Ok")throw new Error("servico");
+    return j.routes.slice(0,3).map(preparar);
+  };
+  const p=a(um), q=new Promise(ok=>{const t=setTimeout(ok,4000);p.then(()=>{},()=>{clearTimeout(t);setTimeout(ok,dois===um?800:0)})}).then(()=>fim.signal.aborted?p:a(dois));
+  try{return await Promise.any([p,q])}
+  catch(e){throw (e.errors||[]).find(x=>x.message==="caminho")||new Error("servico")}
+  finally{clearTimeout(prazo);fim.abort()}
+}
+/* Os últimos percursos ficam no aparelho: sem rede, serve o que passa por onde estás e acaba no mesmo sítio */
+function guardarPercurso(r,d,m){
+  if(r.guardado||r.pts.length>12000)return;
+  const {distancia,duracao,passos,limites}=r, pts=r.pts.map(p=>p.map(x=>+x.toFixed(5)));
+  guardar("percursos",[{m,fim:d.p,r:{pts,distancia,duracao,passos,limites}},...ler("percursos",[]).filter(x=>x.m!==m||dist(x.fim,d.p)>60||dist(x.r.pts[0],pts[0])>300)].slice(0,6));
+}
+function percursoGuardado(){
+  for(const {m,fim,r} of ler("percursos",[])){
+    if(m!==modo||dist(fim,destino.p)>60)continue;
+    const cum=[0];for(let i=1;i<r.pts.length;i++)cum.push(cum[i-1]+dist(r.pts[i-1],r.pts[i]));
+    const t={...r,cum,total:cum[cum.length-1]}, c=colar(t,eu.p);if(c.fora<80&&t.total-c.em>50)return {...cortar(t,c),guardado:true};
+  }
+  return null;
+}
+/* sem percurso, continua a tentar sozinho */
+let tOutra;const outraVez=()=>{if(destino&&!rota&&!viagem&&eu)calcular()};
+addEventListener("online",outraVez);
+/* escolher um dos trajetos, no painel ou tocando na linha do mapa */
+function escolherTrajeto(i){
+  const r=rota=opcoes[i];[...$("trajetos").children].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));desenhar();guardarPercurso(r,destino,modo);
+  resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${r.guardado?", sem rede: percurso que já tinhas feito":modo!=="car"?"":!r.transito?`, sem contar com o trânsito${chave&&(def.portagens||def.autoestradas||def.barcos)?" nem evitar estradas":""}`:r.atraso>=60?`, com ${tempo(r.atraso)} de trânsito`:", sem demoras no trânsito"}`);
+  $("passos").replaceChildren(...r.passos.map(p=>{const l=el("li");const b=el("b");b.innerHTML=icone(p.seta,p.saida);l.append(b,el("span",p.texto),el("i",p.dist?metros(p.dist):""));return l}));
+  $("seguir").disabled=$("verpassos").disabled=false;
 }
 async function calcular(){
-  rota=null;pediu++;desenhar();$("seguir").disabled=$("verpassos").disabled=true;abrirPassos(false);
+  clearTimeout(tOutra);rota=null;opcoes=[];$("trajetos").hidden=true;pediu++;desenhar();$("seguir").disabled=$("verpassos").disabled=true;abrirPassos(false);
   if(!eu)return resumo("À espera da tua localização…");
   resumo("A calcular o percurso…");
   const d=destino, m=modo;
   try{
-    const r=await pedir();if(!r)return;
-    rota=r;desenhar();
-    resumo("");$("resumo").append(el("b",tempo(r.duracao)),`${metros(r.distancia)}${m!=="car"?"":!r.transito?`, sem contar com o trânsito${chave&&(def.portagens||def.autoestradas||def.barcos)?" nem evitar estradas":""}`:r.atraso>=60?`, com ${tempo(r.atraso)} de trânsito`:", sem demoras no trânsito"}`);
-    $("passos").replaceChildren(...r.passos.map(p=>{const l=el("li");const b=el("b");b.innerHTML=icone(p.seta,p.saida);l.append(b,el("span",p.texto),el("i",p.dist?metros(p.dist):""));return l}));
-    $("seguir").disabled=$("verpassos").disabled=false;
+    let l;try{l=await pedir()}catch(e){const r=e.message!=="caminho"&&d===destino&&m===modo&&percursoGuardado();if(!r)throw e;l=[r]}
+    if(!l)return;
+    opcoes=l;const vias=porOnde(l);$("trajetos").hidden=l.length<2;
+    $("trajetos").replaceChildren(...l.length<2?[]:l.map((r,i)=>{const b=el("button");b.append(el("b",tempo(r.duracao)),el("small",[vias[i],metros(r.distancia)].filter(Boolean).join(" · ")));b.onclick=()=>escolherTrajeto(i);return b}));
+    escolherTrajeto(0);
     if(mapa){
-      const b=new maplibregl.LngLatBounds();r.pts.forEach(p=>b.extend(p));
+      const b=new maplibregl.LngLatBounds();l.forEach(r=>r.pts.forEach(p=>b.extend(p)));
       mapa.easeTo({padding:{top:0,bottom:0,left:0,right:0},duration:0});
       mapa.fitBounds(b,{padding:margens(),maxZoom:16,bearing:0,pitch:0});
     }
   }catch(e){
     if(d!==destino||m!==modo)return;
-    resumo(e.message==="caminho"?"Não há caminho até aqui neste modo.":"Não consegui calcular o percurso. Podes abrir noutra app.",true);
+    resumo(e.message==="caminho"?"Não há caminho até aqui neste modo.":navigator.onLine?"O serviço de percursos não respondeu. Continuo a tentar…":"Estás sem rede. Calculo o percurso assim que ela voltar.",true,e.message!=="caminho");
+    if(e.message!=="caminho")tOutra=setTimeout(outraVez,8000);
   }
 }
 function abrirPassos(v){$("passos").hidden=!v;$("verpassos").setAttribute("aria-expanded",v);$("verpassos").textContent=v?"Fechar passos":"Passos"}
@@ -1081,7 +1120,7 @@ async function ecraLigado(){try{if(viagem&&!document.hidden)ecra=await navigator
 document.addEventListener("visibilitychange",ecraLigado);
 $("seguir").onclick=()=>{
   if(!rota||!eu)return;
-  viagem={em:null,rumo:0,fora:0,novo:Date.now()};
+  viagem={em:null,rumo:0,fora:0,novo:Date.now(),minha:opcoes.indexOf(rota)>0};desenhar();
   $("aviso").hidden=true;document.body.classList.add("emviagem");numerosDaViagem();
   $("painel").hidden=$("topo").hidden=true;$("manobra").hidden=$("viagem").hidden=false;
   dizer(`A caminho de ${destino.nome}. ${rota.passos[0].texto}`,["acaminho",...manobra(rota.passos[0])]); // no toque, senão o iPhone não deixa falar
@@ -1129,7 +1168,11 @@ function avisarTransito(v){
 }
 async function refazer(v,calado){
   v.aPedir=true;v.novo=Date.now();
-  try{const r=await pedir();if(r&&viagem===v){rota=r;v.em=null;v.fora=0;if(calado&&v.dito)v.dito={...v.dito,texto:v.dito.p.texto};desenhar();avancar();camara()}}
+  try{
+    const l=await pedir();let r=l&&l[0];
+    /* se escolheste outro trajeto, atualizar o trânsito não te muda de caminho; se saíste dele, começa-se de novo */
+    if(l&&v.minha){if(calado){const n=l.map(x=>parecida(rota,x)), k=n.indexOf(Math.max(...n));r=n[k]>=.8?l[k]:null}else v.minha=false}
+    if(r&&viagem===v){rota=r;opcoes=[r];v.em=null;v.fora=0;if(calado&&v.dito)v.dito={...v.dito,texto:v.dito.p.texto};desenhar();avancar();camara()}}
   catch(e){if(viagem===v&&!calado)aviso("Não consegui recalcular. Tento outra vez a seguir.")}
   finally{v.aPedir=false}
 }
@@ -1273,7 +1316,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v39", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v40", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

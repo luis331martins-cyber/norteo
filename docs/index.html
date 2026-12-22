@@ -94,6 +94,9 @@ button:disabled{opacity:.45;cursor:default}
 #resumo b{font-size:26px;color:var(--letra);margin-right:8px}
 #resumo.erro{color:var(--erro)}
 #seguir{width:100%;min-height:60px;border-radius:22px;background:#d92637;color:#fff;font-size:21px;font-weight:700;margin-bottom:12px}
+#recurso{margin-bottom:12px}
+#trajetos{display:flex;gap:8px;margin-bottom:12px}#trajetos button{flex:1;min-width:0;min-height:62px;padding:8px 6px;border-radius:18px;background:var(--fundo2);border:3px solid transparent;line-height:1.25}
+#trajetos b{display:block;font-size:18px}#trajetos small{display:block;font-size:14px;color:var(--fraca);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#trajetos [aria-pressed=true]{border-color:var(--cor)}
 #vizinhas{flex-wrap:wrap;margin:0 0 12px}#vizinhas button{flex:0 0 auto;min-width:56px;font-weight:700}#vizinhas [aria-pressed=true]{background:var(--cor);color:var(--naCor)}
 .legenda{margin:0 0 6px;font-size:15px;color:var(--fraca)}
 #apps,#accoes,.mais{display:flex;gap:8px}#accoes,.mais{margin-top:8px}
@@ -284,10 +287,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <button data-m="car"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 17v-4l2-1 2-5.500h9l2 5.500 2 1v4ZM5.500 12h13M5 17v2.500M19 17v2.500M7 14.700h1M16 14.700h1"/></svg>Carro</button><button data-m="foot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="1.500"/><path d="M12.500 8.500 11 14l3.500 3 1 4.500M11 14l-1.500 3.500L7 21M12.500 8.500 9 10l-1.500 3M12.500 8.500l2 3 3 1"/></svg>A pé</button><button data-m="bike"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.500" cy="16" r="3.800"/><circle cx="18.500" cy="16" r="3.800"/><path d="M5.500 16 9 8.500h6L18.500 16M9 8.500l3.500 7.500H5.500M12.500 16 15 8.500 14 5.500h2.500M7.500 6.500H10"/></svg>Bicicleta</button>
   </div>
   <p id="resumo" role="status"></p>
+  <div id="recurso" hidden><p class="legenda">Se tiveres pressa, abre noutra app</p><div id="apps"></div></div>
+  <div id="trajetos" role="group" aria-label="Trajetos" hidden></div>
   <button id="seguir" disabled>Ir</button>
   <div class="mais" id="linhaop"><button id="favoritar" aria-pressed="false">☆ Favorito</button><button id="verpassos" disabled aria-expanded="false">Passos</button><button id="maisop" aria-expanded="false">Mais</button></div>
   <div id="extra" hidden>
-    <p class="legenda">Abrir noutra app</p><div id="apps"></div>
     <div id="accoes"><button data-g="casa">Guardar como Casa</button><button data-g="trabalho">Guardar como Trabalho</button></div>
     <div class="mais"><button id="corrigir">Corrigir a morada ou o número</button></div>
   </div>
