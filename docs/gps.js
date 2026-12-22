@@ -1224,7 +1224,7 @@ function encherDef(){
   $("ntema").textContent=temaIOS?"Automático: segue o tema do iPhone, claro ou escuro.":"Automático: claro de dia e escuro de noite.";
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
   for(const k of ["portagens","autoestradas","barcos"])document.querySelector(`[data-d=${k}]`).disabled=!chave;
-  $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado";
+  $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado, falta a chave";$("dabrir").textContent=chave?"Mudar":"Ligar";
   for(const k of ["casa","trabalho"]){const d=ler(k,null);$("d"+k).textContent=d?d.morada||"Guardado":"Por definir";document.querySelector(`[data-apaga=${k}]`).disabled=!d}
   $("dminhas").textContent=minhas.length?`${minhas.length} no mapa`:"Nenhuma";document.querySelector("[data-apaga=minhas]").disabled=!minhas.length;
   $("dalertas").textContent=alertas.length?`${alertas.length} no mapa`:"Nenhum";document.querySelector("[data-apaga=alertas]").disabled=!alertas.length;
@@ -1329,7 +1329,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v43", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v44", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
