@@ -1241,7 +1241,7 @@ function encherDef(){
   pintarConta();
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
-const CORES_APP={azul:["Azul","#2f6bea"],verde:["Verde","#279557"],roxo:["Roxo","#8a55d6"],laranja:["Laranja","#e0701a"]};
+const CORES_APP={vermelho:["Vermelho","#e0301f"],azul:["Azul","#1f7bea"],verde:["Verde","#259a56"],roxo:["Roxo","#8d52d6"],laranja:["Laranja","#dd6a10"]};
 function pintarCores(){$("dcores").replaceChildren(...Object.entries(CORES_APP).map(([k,[n,c]])=>{const b=el("button");b.type="button";b.append(el("i"));b.style.color=c;b.dataset.c=k;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",def.cor===k);return b}))}
 function encherBonecos(){
   $("bonecos").replaceChildren(...Object.entries(NOMES).map(([k,n])=>{
@@ -1346,7 +1346,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v45", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v46", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

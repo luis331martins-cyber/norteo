@@ -123,6 +123,35 @@ const FEITIOS={
     g.add(ex(mat("#fff",{roughness:.35,clearcoat:1}),.28,.12,.15),ex(pintura(c),.06,.2,.35));return g}
 };
 
+/* redondinhos com cara: olhos grandes e sorriso, virados para a frente (-z) */
+const cara=(g,y,z,l=.3,t=.26,sorri=true)=>{
+  for(const s of [-1,1])g.add(bola(mat("#fff",{roughness:.15,clearcoat:1}),s*l,y,z,t,t*1.22,t*.55),bola(preto(),s*l*.92,y+.01,z-t*.4,t*.56,t*.74,t*.28),bola(luz("#fff",.7),s*l*.92+t*.2,y+t*.36,z-t*.66,t*.17,t*.2,t*.08));
+  if(sorri){const b=new T.Mesh(new T.TorusGeometry(l*.62,t*.15,10,24,Math.PI),preto());b.rotation.z=Math.PI;b.position.set(0,y-t*1.05,z-t*.42);g.add(b)}
+};
+Object.assign(FEITIOS,{
+  navegacao(c){const g=new T.Group(),s=new T.Shape();s.moveTo(0,1.42);s.lineTo(1.04,-1.02);s.quadraticCurveTo(1.12,-1.32,.82,-1.2);s.lineTo(0,-.78);s.lineTo(-.82,-1.2);s.quadraticCurveTo(-1.12,-1.32,-1.04,-1.02);s.closePath();
+    g.add(peca(new T.CylinderGeometry(2.12,2.22,.2,64),mat("#fff",{roughness:.28,clearcoat:1}),0,.2,0),peca(new T.CylinderGeometry(1.86,1.86,.06,64),mat(new T.Color(c).multiplyScalar(.72),{roughness:.85}),0,.33,0));
+    const x=new T.Mesh(new T.ExtrudeGeometry(s,{depth:.3,bevelSize:.12,bevelThickness:.14,bevelSegments:6,curveSegments:12}),mat("#fff",{roughness:.22,clearcoat:1}));x.rotation.x=-Math.PI/2;x.position.set(0,.5,.08);g.add(x);return g},
+  mini(c){const g=new T.Group(),p=pintura(c);
+    g.add(casco([[-1.55,.6,.42,.78],[-1.35,.98,.3,1.05],[-.6,1.14,.26,1.22],[.7,1.16,.26,1.26],[1.35,1,.3,1.16],[1.58,.62,.42,.88]],p,3));
+    g.add(casco([[-1,.62,.95,1.15],[-.72,.92,.95,1.95],[.1,1,.95,2.2],[.85,.92,.95,2],[1.2,.6,.95,1.3]],p,2.8));
+    g.add(casco([[-1.06,.5,1.12,1.3],[-.86,.78,1.08,1.9],[-.6,.84,1.08,1.96]],vidro(),3));g.add(casco([[.8,.72,1.2,1.84],[1,.68,1.2,1.78],[1.2,.5,1.25,1.5]],vidro(),3));
+    for(const s of [-1,1]){g.add(caixa(.06,.5,.8,vidro(),s*.97,1.55,.1,.03));g.add(bola(luz("#ff2018",1.5),s*.68,.86,1.5,.15,.13,.08));g.add(bola(mat("#ff9db0"),s*.74,.66,-1.42,.14,.09,.08))}
+    rodas(g,1.02,[-.92,.95],.4,.34);cara(g,1.5,-1.02,.36,.3,false);
+    const b=new T.Mesh(new T.TorusGeometry(.26,.05,10,24,Math.PI),preto());b.rotation.z=Math.PI;b.position.set(0,.82,-1.53);g.add(b);
+    g.add(tubo(prata(),[.5,2.05,.55],[.62,2.75,.75],.03),bola(luz("#ffd43b",1.1),.62,2.8,.76,.11));return g},
+  dino(c){const g=new T.Group(),p=pintura(c),b=mat("#fff1cf",{roughness:.6}),e=mat("#ffb52e",{roughness:.4});
+    g.add(bola(p,0,1.05,.2,.95,.9,1.02),bola(b,0,.98,-.16,.7,.7,.78),bola(p,0,2.12,-.32,.8,.68,.76),bola(p,0,1.88,-.88,.56,.36,.44));cara(g,2.42,-.84,.36,.22,false);
+    for(const s of [-1,1])g.add(bola(preto(),s*.17,1.98,-1.28,.05,.05,.04),bola(p,s*.6,.3,-.25,.32,.26,.46),tubo(p,[s*.72,1.35,-.35],[s*.62,1.2,-.85],.13),bola(mat("#ff9db0"),s*.55,1.95,-.98,.12,.08,.08));
+    g.add(tubo(p,[0,.75,.9],[0,.5,1.65],.4),tubo(p,[0,.5,1.65],[0,.62,2.25],.22));
+    for(const [y,z,r,i] of [[2.86,-.2,.24,-.1],[2.55,.42,.28,.75],[1.95,.95,.32,1.05],[1.35,1.3,.3,1.05],[.98,1.75,.22,.5]]){const k=peca(new T.ConeGeometry(r,r*1.9,4),e,0,y,z);k.rotation.x=i;g.add(k)}return g},
+  pinguim(c){const g=new T.Group(),n=mat("#26303f",{roughness:.45,clearcoat:.5}),b=mat("#fff",{roughness:.5}),o=mat("#ff9d1c",{roughness:.45}),p=pintura(c);
+    g.add(bola(n,0,1.15,.05,1.02,1.1,.95),bola(b,0,1.08,-.24,.78,.9,.78),bola(n,0,2.3,0,.84,.76,.78));for(const s of [-1,1])g.add(bola(b,s*.3,2.24,-.42,.4,.46,.38),bola(o,s*.44,.16,-.5,.36,.14,.5));
+    cara(g,2.4,-.74,.29,.2,false);const k=peca(new T.ConeGeometry(.2,.46,20),o,0,2.12,-.98);k.rotation.x=-Math.PI/2;g.add(k);
+    for(const s of [-1,1]){const a=bola(n,s*1.06,1.2,.05,.17,.7,.4);a.rotation.z=s*.3;g.add(a)}
+    const l=new T.Mesh(new T.TorusGeometry(.78,.19,14,40),p);l.rotation.x=Math.PI/2;l.position.y=1.76;g.add(l);g.add(caixa(.36,.9,.16,p,.36,1.34,.98,.07));return g}
+});
+
 let R, cena, cam, dono, halo, atual="", feitos=new Map();
 function preparar(){
   R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.02;
