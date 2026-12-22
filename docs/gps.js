@@ -129,6 +129,7 @@ function desenharPortas(){
   if(!mapa.getLayer("rota"))return;
   const l=listaINE.filter(q=>!corrigida(q.p)), n=noite()||eSat(), osm=mapa.getLayer("portas");
   for(const q of listaSem){const t=doTT.get(idDe(q.p));if(t&&!corrigida(q.p))l.push({...q,n:t})}
+  for(const m of minhas)if(m.rua&&!m.oculto&&dist(m.p,portasFeitas)<1200)l.push({n:m.nome.slice(m.rua.length+1),rua:m.rua,morada:m.morada,p:m.p});
   if(l.length&&osm){
     const k=Math.cos(portasFeitas[1]*Math.PI/180), casa=([x,y])=>[Math.floor(x*k*7422),Math.floor(y*7422)], ha=new Set(listaINE.map(q=>casa(q.p).join())), vistos=new Set(); // casas de 15 m
     for(const f of mapa.querySourceFeatures(osm.source,{sourceLayer:"housenumber"})){
@@ -227,7 +228,7 @@ async function locaisNoMapa(){
 mapa?.on("moveend",locaisNoMapa);
 /* tocar num local ou num número: ir até lá */
 mapa?.on("click",e=>{
-  if(viagem)return;const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
+  if(viagem)return;if(aNumerar)return tocarPorta(e);const {x,y}=e.point, r=14, onde=e.lngLat.toArray();
   if(opcoes.length>1&&mapa.getLayer("rota")){const f=mapa.queryRenderedFeatures([[x-r,y-r],[x+r,y+r]],{layers:["rota"]}).map(f=>f.properties.nivel);if(f.includes(-1))return;if(f.includes(-2)){const p=onde, k=opcoes.map((o,i)=>[o===rota?1/0:colar(o,p).fora,i]).sort((a,b)=>a[0]-b[0])[0][1];return escolherTrajeto(k)}}
   const s=mapa.getLayer("locais")&&mapa.queryRenderedFeatures([[x-6,y-6],[x+6,y+6]],{layers:["locais"]})[0]?.properties;
   if(s)return abrirLocal({nome:s.nome,tipo:s.tipo,morada:"",p:[s.x,s.y]});
@@ -490,8 +491,8 @@ async function noTomTom(q,c0,signal,onde){
 }
 /* Morada de um sítio em que se carregou no mapa */
 async function moradaDe(p){
-  const minha=minhas.find(m=>dist(m.p,p)<12);if(minha)return minha;
-  try{const m=await portaEm(p);if(m)return corrigida(m.p)||{...m,p,porta:m.p}}catch(e){}
+  const minha=minhas.filter(m=>!m.oculto&&dist(m.p,p)<12).sort((a,b)=>dist(a.p,p)-dist(b.p,p))[0];
+  try{const m=await portaEm(p);if(minha&&(!m||corrigida(m.p)||dist(minha.p,p)<=dist(m.p,p)))return minha;if(m){const c=corrigida(m.p);return c?.oculto?{nome:c.nome,morada:c.morada,p}:c||{...m,p,porta:m.p}}}catch(e){if(minha)return minha}
   if(chave)try{
     const r=await fetch(`${TT}search/2/reverseGeocode/${p[1].toFixed(6)},${p[0].toFixed(6)}.json?language=pt-PT&radius=100&key=${encodeURIComponent(chave)}`);
     const m=r.ok&&moradaTT((await r.json()).addresses?.[0]?.address||{},p);if(m)return m;
@@ -640,6 +641,7 @@ $("aqui").onclick=async e=>{
   const k=e.target.closest("button")?.dataset.aqui;if(!k)return;$("dreportar").close();
   if(k==="favorito")return favoritoAqui();
   if(k==="trabalho")return guardarAqui(k);
+  if(k==="rua")return numerarRua();
   if(viagem)return aviso("Termina primeiro a viagem.");
   portaAqui(k==="casa"?k:null);
 };
@@ -647,7 +649,7 @@ $("aqui").onclick=async e=>{
 async function portaAqui(k){
   if(!seiOnde())return;
   const p=eu.p, l=[...(await portasPerto(p,60).catch(()=>[])).filter(q=>!corrigida(q.p)).map(q=>({n:q.n,d:{nome:`${q.rua} ${q.n}`,morada:q.morada,p:q.p,porta:q.p}})),
-    ...minhas.map(m=>({n:/(\d+\s?\p{L}?)$/u.exec(m.nome)?.[1]||m.nome,d:m}))].map(q=>({...q,m:dist(p,q.d.p)})).filter(q=>q.m<60).sort((a,b)=>a.m-b.m).slice(0,8);
+    ...minhas.filter(m=>!m.oculto).map(m=>({n:/(\d+\s?\p{L}?)$/u.exec(m.nome)?.[1]||m.nome,d:m}))].map(q=>({...q,m:dist(p,q.d.p)})).filter(q=>q.m<60).sort((a,b)=>a.m-b.m).slice(0,8);
   const usar=q=>{
     const d=q?q.d:{nome:"",morada:"",p};
     corr={d:{...d,nome:k?FAV[k]:d.nome},p:d.p,aqui:true,k,antes:[d.nome,d.morada].filter(Boolean).join(", ")};$("novamorada").value=corr.antes;
@@ -666,11 +668,11 @@ $("accoes").onclick=e=>{
 /* ---------- moradas corrigidas por ti: número no mapa e primeiras na pesquisa ---------- */
 let corr=null;
 const simples=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return [...minhas,...favoritos].filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
+function minhasDe(q){const t=simples(q).split(/[\s,]+/).filter(Boolean);return [...minhas.filter(m=>!m.oculto),...favoritos].filter(d=>{const m=simples(d.nome+" "+d.morada);return t.every(x=>/^\d/.test(x)?m.split(/[\s,]+/).includes(x):m.includes(x))})}
 const verPlacas=()=>{const v=mapa.getZoom()>=14.5;placas.forEach(m=>m.getElement().hidden=!v)};
 function pintarPlacas(){
   if(!mapa)return;placas.forEach(m=>m.remove());
-  placas=minhas.map(d=>{const b=el("button",/(\d+\s?\p{L}?)$/u.exec(d.nome)?.[1]||"•","porta");b.setAttribute("aria-label",d.nome);b.onclick=e=>{e.stopPropagation();if(!viagem)abrir(d)};return new maplibregl.Marker({element:b}).setLngLat(d.p).addTo(mapa)});
+  placas=minhas.filter(d=>!d.oculto&&!d.rua).map(d=>{const b=el("button",/(\d+\s?\p{L}?)$/u.exec(d.nome)?.[1]||"•","porta");b.setAttribute("aria-label",d.nome);b.onclick=e=>{e.stopPropagation();if(!viagem)abrir(d)};return new maplibregl.Marker({element:b}).setLngLat(d.p).addTo(mapa)});
   verPlacas();afastarPlacas();
 }
 /* a placa desce quando a Casa, o Trabalho ou um favorito estão na mesma porta, para o alfinete não tapar o número */
@@ -713,6 +715,61 @@ $("fcorrigir").onsubmit=async e=>{
   $("dcorrigir").close();
   abrir(k?ler(k,null):n,!k);aviso("Morada corrigida.");
 };
+
+/* ---------- números da rua: a rua vista de cima, toca-se numa porta e escreve-se o número certo ---------- */
+let aNumerar=false, portasRua=[], portaRua=null, tRua=0;
+const numeroDe=m=>/(\d+\s?\p{L}?)$/u.exec(m.nome)?.[1]||"";
+async function numerarRua(){
+  if(viagem)return aviso("Termina primeiro a viagem.");if(!mapa?.getLayer("rota"))return aviso("O mapa ainda não abriu.");
+  const c=centrar&&eu?eu.p:mapa.getCenter().toArray();
+  $("definicoes").close();if(destino)fechar();aNumerar=true;document.body.classList.add("anumerar");$("numerar").hidden=false;porCentrar(false);
+  for(const k of ["ine","portas","locais"])if(mapa.getLayer(k))mapa.setLayoutProperty(k,"visibility","none");
+  mapa.easeTo({center:c,zoom:18.4,pitch:0,bearing:0,padding:{top:0,left:0,right:0,bottom:0},duration:600});
+  await verRua(c);
+}
+async function verRua(c=mapa.getCenter().toArray()){
+  if(!aNumerar)return;const vez=++tRua;
+  const [a,b]=await Promise.all([portasPerto(c,350),semNumero(c,350)]).catch(()=>[null]);if(vez!==tRua||!aNumerar)return;
+  if(!a){$("numerarj").textContent="Sem rede para ver as portas desta rua.";return}
+  portasRua=[...a,...b.map(q=>({...q,n:""}))].filter(q=>!corrigida(q.p)).concat(minhas.filter(m=>dist(m.p,c)<350).map(m=>({n:m.oculto?"":numeroDe(m),rua:m.rua||m.nome.replace(/\s*\d+\s?\p{L}?$/u,""),morada:m.morada,p:m.p,minha:m})));
+  const dados={type:"FeatureCollection",features:portasRua.map((q,i)=>({type:"Feature",properties:{i,n:q.n||"?",feito:!!q.minha},geometry:{type:"Point",coordinates:q.p}}))};
+  if(mapa.getSource("editar"))mapa.getSource("editar").setData(dados);
+  else{
+    mapa.addSource("editar",{type:"geojson",data:dados});
+    mapa.addLayer({id:"editar-b",type:"circle",source:"editar",paint:{"circle-radius":["interpolate",["linear"],["zoom"],16.5,7,18.4,14,20,19],"circle-color":["case",["get","feito"],"#12833f","#0b0c0f"],"circle-stroke-color":"#ffffff","circle-stroke-width":1.5}});
+    mapa.addLayer({id:"editar",type:"symbol",source:"editar",layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],16.5,8,18.4,13,20,17],"text-allow-overlap":true,"text-ignore-placement":true},paint:{"text-color":"#ffffff"}});
+  }
+}
+mapa?.on("moveend",()=>{if(aNumerar)verRua()});
+async function tocarPorta(e){
+  const {x,y}=e.point, p=e.lngLat.toArray();
+  let q=portasRua.map(q=>{const a=mapa.project(q.p);return {q,d:Math.hypot(a.x-x,a.y-y)}}).filter(o=>o.d<24).sort((a,b)=>a.d-b.d)[0]?.q;
+  if(!q){const r=portasRua.filter(o=>o.rua).map(o=>({o,d:dist(o.p,p)})).filter(o=>o.d<80).sort((a,b)=>a.d-b.d)[0]?.o;if(!r)return aviso("Toca mais perto das casas da rua.");q={n:"",rua:r.rua,morada:r.morada,p,nova:true}}
+  portaRua=q;$("nurua").textContent=q.rua;$("nunum").value=q.n;$("nunum").inputMode="numeric";$("nusem").hidden=!q.n;$("nutit").textContent=q.nova?"Porta nova: que número é?":q.n?`Agora está o ${q.n}. Qual é o certo?`:"Que número é esta porta?";
+  $("dnumero").showModal();$("nunum").focus();$("nunum").select();
+}
+function porNumero(n){
+  const q=portaRua;$("dnumero").close();if(!q||n===q.n&&!q.nova||!n&&q.nova)return;
+  const v=q.minha, resto=minhas.filter(m=>m!==v), tapa=v?v.tapa:q.p;
+  if(!n&&v&&!tapa)minhas=resto;
+  else minhas=[{nome:n?`${q.rua} ${n}`:q.rua,morada:q.morada||"",p:q.p,...tapa&&{tapa},...(!v||v.rua)&&{rua:q.rua},...!n&&{oculto:true}},...resto].slice(0,500);
+  guardar("minhas",minhas);
+  if(n)for(const f of Object.keys(FAV)){const g=ler(f,null);if(g&&dist(g.p,q.p)<5)guardar(f,{...g,morada:[`${q.rua} ${n}`,q.morada].filter(Boolean).join(", ")})}
+  guardar("recentes",ler("recentes",[]).filter(d=>dist(d.p,q.p)>5));
+  portaRua=null;verRua();
+}
+$("fnumero").onsubmit=e=>{e.preventDefault();const n=$("nunum").value.trim().toUpperCase().replace(/\s+/g,"");if(!/^\d{1,5}[A-Z]?$/.test(n)){$("nuerro").textContent="Escreve só o número, por exemplo 11 ou 97A.";return}porNumero(n)};
+$("dnumero").addEventListener("close",()=>{$("nuerro").textContent=""});
+$("nusem").onclick=()=>porNumero("");
+$("nuletra").onclick=()=>{const i=$("nunum");i.blur();i.inputMode="text";i.focus()};
+$("nufechar").onclick=()=>$("dnumero").close();
+$("numerarfim").onclick=()=>{
+  aNumerar=false;tRua++;document.body.classList.remove("anumerar");$("numerar").hidden=true;
+  for(const k of ["editar","editar-b"])if(mapa.getLayer(k))mapa.removeLayer(k);if(mapa.getSource("editar"))mapa.removeSource("editar");
+  for(const k of ["ine","locais"])if(mapa.getLayer(k))mapa.setLayoutProperty(k,"visibility","visible");
+  numerosDaViagem();pintarPlacas();if(portasFeitas)desenharPortas();porCentrar(true);aviso("Os números ficaram guardados.");
+};
+$("drua").onclick=numerarRua;
 
 /* ---------- perto de mim ---------- */
 async function perto(b){
@@ -1384,7 +1441,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v53", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v54", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

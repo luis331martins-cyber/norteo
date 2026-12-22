@@ -180,14 +180,17 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #dtransito #tver{display:flex;align-items:center;justify-content:space-between;min-height:52px}
 #extra .legenda{margin-top:14px}#lfav{margin-top:8px}#dfavoritos .mais{margin:14px 0 10px}.fila{display:flex;align-items:center;gap:4px}.fila+.fila{border-top:1px solid var(--linha)}.fila .res{flex:1;min-width:0;min-height:56px}
 .fila>button:not(.res){min-width:44px;min-height:48px;padding:0 6px;color:var(--letra);font-size:15px}.fila>.apagar:not(.res){color:var(--mau,#c5221f)}[data-tema=escuro] .fila>.apagar:not(.res){color:#ff8a80}
-#nomefav{width:100%;margin:14px 0 6px;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:var(--fundo2);color:inherit;font:inherit;font-size:17px}
+#numerar{position:fixed;z-index:6;left:calc(var(--l,0px) + 10px);right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:520px;margin:0 auto;padding:16px;font-size:17px}#numerar p{margin:6px 0 14px;color:var(--fraca);font-size:15px}
+.anumerar :is(#topo,#reportar,#esq,#lado,#eu,#vel,#painel,.maplibregl-marker){display:none!important}
+#dnumero .mais{margin:10px 0 12px}
+#nunum,#nomefav{width:100%;margin:14px 0 6px;min-height:50px;padding:0 14px;border:0;border-radius:12px;background:var(--fundo2);color:inherit;font:inherit;font-size:17px}
 #favoritar[aria-pressed=true]{color:var(--letra)}#aqui{flex-wrap:wrap}
 #nvista{min-height:20px;font-size:14px}
 #dcorrigir label{display:block;font-weight:600;margin-top:12px}
 #tchave,#dcorrigir input{width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}
 #testado{min-height:21px}#testado.erro{color:var(--erro)}
 .lado{display:flex;gap:8px}.lado+.lado{margin-top:8px}.lado button{flex:1;min-height:48px;border-radius:12px;background:var(--fundo2);font-weight:600}
-.lado #tguardar,#iok{background:var(--botao);border:2.5px solid transparent;color:#fff}
+.lado #tguardar,#iok,#iok2{background:var(--botao);border:2.5px solid transparent;color:#fff}
 #iok{width:100%;min-height:48px;border-radius:12px;font-weight:600}
 #definicoes{width:min(620px,100%);max-width:none;max-height:none;height:calc(100% - var(--t) - 12px);margin:auto auto 0;padding:0;border-radius:34px 34px 0 0;background:var(--grupo);--fundo2:#dcdce0;--linha:#d3d3d8}
 [data-tema=escuro] #definicoes{--fundo2:#454549;--linha:#4a4a4e}
@@ -388,6 +391,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <div class="grupo">
     <div class="op"><span>Casa<small id="dcasa"></small></span><button data-fixa="casa">Estou aqui</button><button data-apaga="casa">Apagar</button></div>
     <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-fixa="trabalho">Estou aqui</button><button data-apaga="trabalho">Apagar</button></div>
+    <div class="op"><span>Números da rua<small>Toca nas portas erradas e escreve o número certo</small></span><button id="drua">Corrigir</button></div>
     <div class="op"><span>Moradas que corrigiste<small id="dminhas"></small></span><button data-apaga="minhas">Apagar</button></div>
     <div class="op"><span>Avisos que marcaste<small id="dalertas"></small></span><button data-apaga="alertas">Apagar</button></div>
     <div class="op"><span>Pesquisas recentes<small id="drecentes"></small></span><button data-apaga="recentes">Apagar</button></div>
@@ -409,7 +413,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <dialog id="dreportar" class="cartao folha" aria-labelledby="rtit"><h1 id="rtit">O que há aqui?</h1>
   <div id="tipos"></div><p>A Polícia aparece em todos os aparelhos com a tua conta, durante uma hora. O resto fica só no teu mapa.</p>
   <h2>Guardar o sítio onde estou</h2>
-  <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="favorito">Favorito</button><button data-aqui="numero">Pôr número</button></div>
+  <div id="aqui" class="mais"><button data-aqui="casa">Casa</button><button data-aqui="trabalho">Trabalho</button><button data-aqui="favorito">Favorito</button><button data-aqui="numero">Pôr número</button><button data-aqui="rua">Números da rua</button></div>
   <form method="dialog"><button class="fim">Cancelar</button></form></dialog>
 <dialog id="dfavoritos" class="cartao folha" aria-labelledby="ftit"><h1 id="ftit">Favoritos</h1>
   <div id="lfav"></div><p id="semfav">Ainda não tens favoritos. Pesquisa um local e toca em “☆ Favorito”, ou guarda o sítio onde estás.</p>
@@ -454,6 +458,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <p id="testado" role="status"></p>
   <div class="lado"><button id="tfechar">Fechar</button><button id="tguardar">Guardar</button></div>
 </dialog>
+<section id="numerar" class="cartao" hidden aria-label="Números da rua"><b>Toca numa porta e escreve o número certo</b><p id="numerarj">Arrasta o mapa até à tua rua. A verde, as que já corrigiste. Se faltar uma casa, toca no sítio dela.</p><button id="numerarfim" class="cheio">Acabar</button></section>
+<dialog id="dnumero" class="cartao" aria-labelledby="nutit"><h1 id="nutit"></h1><p id="nurua"></p>
+  <form id="fnumero"><input id="nunum" autocomplete="off" enterkeyhint="done" aria-labelledby="nutit" maxlength="7"><p id="nuerro" class="erro" role="status"></p>
+  <div class="mais"><button type="button" id="nuletra">Pôr letra (97A)</button><button type="button" id="nusem">Tirar este número</button></div>
+  <div class="lado"><button type="button" id="nufechar">Cancelar</button><button id="iok2">Guardar</button></div></form></dialog>
 <div id="aviso" class="cartao" role="status" hidden></div>
 <script src="lib/maplibre-gl.js"></script>
 <script type="module" src="gps.js"></script>
