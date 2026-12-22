@@ -1,6 +1,6 @@
 /* Aspeto do mapa: parte do estilo "liberty" do OpenFreeMap e pinta-o de novo, limpo, para as estradas e o percurso saltarem à vista */
-const CLARO={fundo:"#f8f3ea",zona:"#f1e9dc",verde:"#d5e8c8",agua:"#9fd8e0",est:"#ffffff",estB:"#dccfbd",pri:"#ffe9b8",priB:"#dfbf83",auto:"#ffc98f",autoB:"#d99a58",pe:"#efe5d6",letra:"#55483a",halo:"#fffaf2",terra:"#3b4a8c",fronteira:"#c9bba7",comboio:"#dfd5c7"};
-const ESCURO={fundo:"#10152f",zona:"#151b3a",verde:"#15303a",agua:"#0f4a63",est:"#5a68ad",estB:"#0a0e22",pri:"#7483cf",priB:"#0a0e22",auto:"#978bdd",autoB:"#0a0e22",pe:"#2d376b",letra:"#dfe5ff",halo:"#0d1229",terra:"#a9b8ff",fronteira:"#4b568a",comboio:"#2d3563"};
+const CLARO={fundo:"#f6f6f7",zona:"#eeeef0",verde:"#d3e9cf",agua:"#a9d8ea",est:"#ffffff",estB:"#cfcfd4",pri:"#ffe7a6",priB:"#d9b968",auto:"#ffc58a",autoB:"#d6924e",pe:"#e4e4e7",letra:"#3c3c40",halo:"#ffffff",terra:"#26262a",fronteira:"#b9b9bf",comboio:"#d6d6da"};
+const ESCURO={fundo:"#121214",zona:"#19191b",verde:"#16281c",agua:"#12303f",est:"#5a5a61",estB:"#060607",pri:"#7c7c85",priB:"#060607",auto:"#a08f6a",autoB:"#060607",pe:"#303034",letra:"#e9e9ec",halo:"#0c0c0e",terra:"#c9c9cf",fronteira:"#55555b",comboio:"#303034"};
 const FORA=/^(natural_earth|building-3d|road_area_pattern|landcover_wetland|park_outline)$|hatching/;
 /* estradas mais largas do que no original, para se verem bem ao volante */
 const largar=(w,k)=>Array.isArray(w)&&w[0]==="interpolate"?w.map((x,i)=>i>3&&i%2===0&&typeof x==="number"?x*k:x):w;
@@ -61,6 +61,6 @@ export function vestirMapa(_,estilo,noite,portas=true){
   const fonte=estilo.layers.find(l=>l["source-layer"]==="building")?.source, onde=estilo.layers.findIndex(l=>/^poi_/.test(l.id));
   if(portas&&fonte)estilo.layers.splice(onde<0?estilo.layers.length:onde,0,{id:"portas",type:"symbol",source:fonte,"source-layer":"housenumber",minzoom:16,
     layout:{"text-field":["get","housenumber"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],16,11,18,13],"text-padding":8},
-    paint:{"text-color":noite?"#aab6e6":"#7d6a55","text-halo-color":c.halo,"text-halo-width":1.6}});
+    paint:{"text-color":noite?"#b4b4ba":"#6a6a70","text-halo-color":c.halo,"text-halo-width":1.6}});
   return estilo;
 }
