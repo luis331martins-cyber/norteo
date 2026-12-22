@@ -17,7 +17,7 @@
 <script>
 /* antes de desenhar, para não piscar; o resto das definições está em gps.js */
 try{var D=JSON.parse(localStorage.getItem("gps:definicoes"))||{}}catch(e){D={}}
-document.documentElement.dataset.tema=D.tema==="claro"||D.tema==="escuro"?D.tema:(localStorage.getItem("gps:noite")||String(matchMedia("(prefers-color-scheme:dark)").matches))==="true"?"escuro":"claro";
+document.documentElement.dataset.tema=D.tema==="claro"||D.tema==="escuro"?D.tema:(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&localStorage.getItem("gps:noite")||String(matchMedia("(prefers-color-scheme:dark)").matches))==="true"?"escuro":"claro";
 document.documentElement.dataset.cor=D.cor||"azul";
 </script>
 <style>
@@ -73,6 +73,11 @@ button:disabled{opacity:.45;cursor:default}
 #fotos{display:flex;gap:8px;height:clamp(96px,17vh,150px);margin:12px -18px;padding:0 18px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:18px;scrollbar-width:none}#fotos[hidden]{display:none}#fotos::-webkit-scrollbar{display:none}
 #fotos figure{position:relative;flex:0 0 74%;margin:0;border-radius:18px;overflow:hidden;background:var(--fundo2);scroll-snap-align:start}#fotos figure:nth-last-child(2):first-child{flex-basis:calc(100% - 80px)}
 #fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.letra,#cletra{display:grid;place-items:center;flex:none;border-radius:50%;background:var(--cor);color:var(--naCor);font-style:normal;font-weight:700}#cletra{width:42px;height:42px;font-size:19px}#cletra:empty{display:none}
+.letra{width:64px;height:64px;margin:0 auto 10px;font-size:28px}#dsessao h1,#sinc{text-align:center;overflow-wrap:anywhere}#dligar{width:100%;text-align:left;gap:12px}#dligar>span{flex:1;min-width:0;overflow-wrap:anywhere}#dligar b{font-weight:400;color:var(--cor)}
+.linhab{display:block;width:100%;min-height:50px;margin-top:8px;border-radius:14px;background:var(--fundo2);font-weight:600}#csair{color:var(--erro)}
+#dsessao label{display:block;font-weight:600;margin-top:12px}#fsenha input:not([hidden]){width:100%;height:48px;margin-top:6px;padding:0 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo2);font-size:16px}#serro{min-height:21px;color:var(--erro)}#fsenha #sguardar{background:var(--cor);color:var(--naCor)}
+.op.larga{flex-wrap:wrap}#ntema{width:100%;margin:8px 0 2px;font-size:14px;color:var(--fraca)}
 #fotos figcaption{position:absolute;left:0;right:0;bottom:0;padding:16px 10px 6px;background:linear-gradient(#0000,#000a);color:#fff;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fotos figcaption b{font-size:13px}#fotos a{color:inherit;text-decoration:none}
 #fotos .junta{flex:0 0 72px;display:grid;place-content:center;justify-items:center;border-radius:18px;background:var(--fundo2);color:var(--cor);font-size:13px;font-weight:600;cursor:pointer}#fotos .junta b{font-size:26px;line-height:1;font-weight:400}#fotos .junta input{position:absolute;width:1px;height:1px;opacity:0}#fotos .junta:focus-within{outline:3px solid var(--cor)}
 #fotos figure button{position:absolute;right:0;top:0;width:44px;height:44px;color:#fff;font-size:16px;text-shadow:0 0 6px #000,0 0 3px #000}
@@ -310,7 +315,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
   <header><h1 id="dtit">Definições</h1></header>
   <section><h2>A tua conta</h2>
-    <div class="grupo"><div class="op"><span>Conta do Rumo<small id="dcontanome"></small></span><button id="dligar">Entrar</button></div></div>
+    <div class="grupo"><button id="dligar" class="op" type="button"><i id="cletra" aria-hidden="true"></i><span><span id="dcontatit">Conta do Rumo</span><small id="dcontanome"></small></span><b id="dcontaseta">Entrar</b></button></div>
     <p>Guarda a Casa, o Trabalho, os favoritos, as pesquisas, as moradas corrigidas, os avisos, as definições e a chave do TomTom. As fotografias e a voz ficam em cada aparelho.</p>
   </section>
   <section><h2>A app</h2>
@@ -318,7 +323,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   </section>
   <section><h2>Aspeto</h2>
     <div class="grupo">
-    <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div></div>
+    <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div><p id="ntema"></p></div>
     <label class="op"><span>Cor da app</span><select data-d="cor"><option value="azul">Azul</option><option value="verde">Verde</option><option value="roxo">Roxo</option><option value="laranja">Laranja</option></select></label>
     <label class="op"><span>Prédios em 3D<small>Desliga se o mapa andar devagar</small></span><input type="checkbox" data-d="predios"></label>
     <label class="op"><span>Números das portas e locais<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
@@ -413,6 +418,16 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <div class="mais" id="ondefica"><button type="button" id="maqui">Estou lá agora</button><button type="button" id="mmapa">Acertar no mapa</button></div>
   <p id="mnota" role="status"></p>
   <div class="lado"><button type="button" id="mfechar">Cancelar</button><button id="mok">Guardar</button></div></form></dialog>
+<dialog id="dsessao" class="cartao" aria-labelledby="stit"><div id="sletra" class="letra" aria-hidden="true"></div><h1 id="stit"></h1>
+  <p id="sinc" role="status"></p>
+  <button type="button" id="smudar" class="linhab">Mudar palavra-passe</button>
+  <form id="fsenha" hidden><input id="squem" autocomplete="username" hidden><label for="satual">Palavra-passe atual</label><input id="satual" type="password" autocomplete="current-password" required>
+  <label for="snova">Palavra-passe nova</label><input id="snova" type="password" autocomplete="new-password" minlength="6" required>
+  <p id="serro" class="erro" role="status"></p>
+  <div class="lado"><button type="button" id="scancelar">Cancelar</button><button id="sguardar">Guardar</button></div>
+  <p>É a mesma conta da OnAir. Nas outras apps e aparelhos podes ter de entrar outra vez.</p></form>
+  <button type="button" id="csair" class="linhab">Terminar sessão</button>
+  <button type="button" id="sfechar" class="linhab">Fechar</button></dialog>
 <dialog id="dconta" class="cartao" aria-labelledby="ctit"><h1 id="ctit">Conta do Rumo</h1>
   <p>Cria a conta uma vez e entra com ela em cada aparelho. Não é a da app Casa Martins.</p>
   <form id="fconta"><label for="cnome">E-mail ou nome</label><input id="cnome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>

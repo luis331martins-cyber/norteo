@@ -24,6 +24,11 @@ export async function entrar(quem,senha,nova){
   await carregar();
   await F.U[nova?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](F.auth,comoEmail(quem),senha);
 }
+/* pede a palavra-passe atual, para mais ninguém a poder trocar num aparelho que ficou aberto */
+export async function mudarSenha(atual,nova){
+  await carregar();const u=F.auth.currentUser;if(!u)throw new Error("sessao");
+  await F.U.reauthenticateWithCredential(u,F.U.EmailAuthProvider.credential(u.email,atual));await F.U.updatePassword(u,nova);
+}
 export async function recuperar(email){await carregar();await F.U.sendPasswordResetEmail(F.auth,email.trim())}
 
 const sitio=(...c)=>F.D.doc(F.db,"households",codigo,...c);

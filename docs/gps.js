@@ -60,7 +60,9 @@ function semSol(){
   const h=((18.697374558+24.06570982441908*dias)*15+lon)*g-Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l)), dec=Math.asin(Math.sin(e)*Math.sin(l));
   return Math.sin(lat*g)*Math.sin(dec)+Math.cos(lat*g)*Math.cos(dec)*Math.cos(h)<Math.sin(-.83*g);
 }
-const noite=()=>def.tema==="auto"?semSol():def.tema==="escuro";
+/* no iPhone, o Automático segue o tema do iPhone; no rádio, que costuma ter sempre o mesmo tema, segue o sol */
+const temaIOS=SO==="ios"&&matchMedia("(prefers-color-scheme:dark)");
+const noite=()=>def.tema==="auto"?temaIOS?temaIOS.matches:semSol():def.tema==="escuro";
 let vestida=null;
 function vestir(){
   vestida=noite();guardar("noite",vestida);
@@ -88,6 +90,7 @@ function estilo(){
 function verSat(){if(eSat()&&satAgora!==JSON.stringify(satQual()))estilo()}
 const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
 setInterval(rever,6e4);
+if(temaIOS){temaIOS.addEventListener?.("change",rever);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rever()})}
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
 const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).flatMap((r,i)=>r===rota?[]:[{...troco(r.pts,-2),id:i}]),troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
@@ -802,7 +805,7 @@ function contarRadares(){
 /* ---------- a tua conta: os mesmos dados em todos os aparelhos ---------- */
 /* Listas juntam-se quando se entra; no resto vale o que está na conta */
 /* dependem da força, do ecrã e das vozes de cada aparelho */
-const DO_APARELHO=["predios","grande","tam","qualvoz"];
+const DO_APARELHO=["tema","predios","grande","tam","qualvoz"];
 const paraConta=(k,v)=>k==="definicoes"&&v?Object.fromEntries(Object.entries(v).filter(([x])=>!DO_APARELHO.includes(x))):v;
 const MOSTRAR={
   tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT();$("transito").setAttribute("aria-pressed",!!chave&&verTransito)},
@@ -907,12 +910,27 @@ $("cesqueci").onclick=async()=>{
 };
 $("cfechar").onclick=()=>$("dconta").close();
 $("dconta").addEventListener("close",()=>{if(!casa.ligado())porMarcar=null});
+/* a tua sessão: terminar, ou mudar a palavra-passe */
+function abrirSessao(){
+  const n=ler("conta",null).nome;$("stit").textContent=n;$("squem").value=n;$("sletra").textContent=n[0].toUpperCase();
+  $("sinc").textContent=!casa.ligado()?"Sem ligação à conta. O que mudares segue quando houver rede.":porEnviar().size?"A enviar as últimas mudanças…":"Está tudo guardado na conta.";
+  verSenha(false);$("dsessao").showModal();
+}
+function verSenha(v){$("fsenha").hidden=!v;$("fsenha").reset();$("squem").value=ler("conta",null)?.nome||"";$("serro").textContent="";$("smudar").hidden=$("csair").hidden=$("sfechar").hidden=v;if(v)$("satual").focus()}
+$("smudar").onclick=()=>verSenha(true);$("scancelar").onclick=()=>verSenha(false);$("sfechar").onclick=()=>$("dsessao").close();
+$("fsenha").onsubmit=async e=>{
+  e.preventDefault();const b=$("sguardar");if(b.disabled)return;b.disabled=true;$("serro").textContent="Um momento…";
+  try{await casa.mudarSenha($("satual").value,$("snova").value);verSenha(false);$("dsessao").close();aviso("Palavra-passe mudada. Usa a nova nos outros aparelhos.",7000)}
+  catch(x){$("serro").textContent=/wrong-password|invalid-credential|invalid-login/.test(x.code||"")?"A palavra-passe atual não está certa.":x.message==="sessao"?"A sessão já terminou. Termina sessão e entra outra vez.":porqueConta(x)}
+  b.disabled=false;
+};
+$("csair").onclick=async()=>{
+  if(porEnviar().size&&casa.ligado())await Promise.race([enviar(),new Promise(r=>setTimeout(r,4000))]);
+  if(porEnviar().size&&!confirm("Há mudanças que ainda não chegaram à conta. Terminar sessão mesmo assim? Ficam só neste aparelho."))return;
+  localStorage.removeItem("gps:conta");daCasa=[];pintarMarcas();$("dsessao").close();encherDef();aviso("Sessão terminada. O que tens guardado continua neste aparelho.");casa.sair().catch(()=>{});
+};
 $("dligar").onclick=async()=>{
-  if(ler("conta",null)){
-    if(porEnviar().size&&casa.ligado())await Promise.race([enviar(),new Promise(r=>setTimeout(r,4000))]);
-    if(!confirm(porEnviar().size?"Há mudanças que ainda não chegaram à conta. Sair mesmo assim? Ficam só neste aparelho.":"Sair da conta neste aparelho? O que tens guardado continua aqui e na conta."))return;
-    localStorage.removeItem("gps:conta");daCasa=[];pintarMarcas();encherDef();return casa.sair().catch(()=>{});
-  }
+  if(ler("conta",null))return abrirSessao();
   try{if(await ligarConta())encherDef();else{porMarcar=null;pedirConta()}}catch(e){pedirConta();$("cerro").textContent=porqueConta(e)}
 };
 {const tenta=()=>{if(ler("conta",null)&&!casa.ligado())ligarConta().then(c=>{if(!c)localStorage.removeItem("gps:conta")}).catch(()=>{});else enviar()};
@@ -1201,13 +1219,14 @@ function encherDef(){
   for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;encherVozes();
   fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
+  $("ntema").textContent=temaIOS?"Automático: segue o tema do iPhone, claro ou escuro.":"Automático: claro de dia e escuro de noite.";
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
   for(const k of ["portagens","autoestradas","barcos"])document.querySelector(`[data-d=${k}]`).disabled=!chave;
   $("devitar").hidden=!!chave;$("dtt").textContent=chave?"Ligado":"Desligado";
   for(const k of ["casa","trabalho"]){const d=ler(k,null);$("d"+k).textContent=d?d.morada||"Guardado":"Por definir";document.querySelector(`[data-apaga=${k}]`).disabled=!d}
   $("dminhas").textContent=minhas.length?`${minhas.length} no mapa`:"Nenhuma";document.querySelector("[data-apaga=minhas]").disabled=!minhas.length;
   $("dalertas").textContent=alertas.length?`${alertas.length} no mapa`:"Nenhum";document.querySelector("[data-apaga=alertas]").disabled=!alertas.length;
-  const cta=ler("conta",null);$("dcontanome").textContent=cta?`Entraste como ${cta.nome}`:"Tudo igual no telemóvel e no rádio";$("dligar").textContent=cta?"Sair":"Entrar";
+  const cta=ler("conta",null);$("dcontatit").textContent=cta?cta.nome:"Conta do Rumo";$("dcontanome").textContent=cta?"Sessão e palavra-passe":"Tudo igual no telemóvel e no rádio";$("cletra").textContent=cta?cta.nome[0].toUpperCase():"";$("dcontaseta").textContent=cta?"›":"Entrar";
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
 /* o teu boneco é o botão do menu */
@@ -1316,7 +1335,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v41", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v42", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
