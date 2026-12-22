@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+.DS_Store
+*.p12
+*.jks
+*.apk
+!docs/Rumo.apk
