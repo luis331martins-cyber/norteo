@@ -1167,9 +1167,9 @@
 			<key>IsRemovable</key>
 			<true/>
 			<key>Label</key>
-			<string>Rumo</string>
+			<string>Norteo</string>
 			<key>PayloadDisplayName</key>
-			<string>Rumo</string>
+			<string>Norteo</string>
 			<key>PayloadIdentifier</key>
 			<string>pt.rumo.app.icone</string>
 			<key>PayloadType</key>
@@ -1185,13 +1185,13 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Põe o Rumo no ecrã principal, com o símbolo certo. Não muda mais nada no iPhone.</string>
+	<string>Põe o Norteo no ecrã principal, com o símbolo certo. Não muda mais nada no iPhone.</string>
 	<key>PayloadDisplayName</key>
-	<string>Rumo</string>
+	<string>Norteo</string>
 	<key>PayloadIdentifier</key>
 	<string>pt.rumo.app</string>
 	<key>PayloadOrganization</key>
-	<string>Rumo</string>
+	<string>Norteo</string>
 	<key>PayloadRemovalDisallowed</key>
 	<false/>
 	<key>PayloadType</key>

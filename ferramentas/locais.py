@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pesquisa e locais de Portugal para o Rumo.
+"""Pesquisa e locais de Portugal para o Norteo.
   docs/locais/{x}/{y}.json   quadrados de zoom 12: {t:[terras], l:[[nome, tipo, x, y, certeza, terra]]}, x e y de 0 a 4095
   docs/nomes/{abc}.json      o que começa por essas letras: {t:[terras], l:["nome|tipo|terra|lon|lat|certeza"]}; tipo "" é uma rua, "y" uma localidade
   docs/nomes/lista.json      as letras que existem; as que foram partidas (muito comuns) trazem ali só o mais importante

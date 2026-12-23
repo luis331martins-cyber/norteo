@@ -1,4 +1,4 @@
-/* Vozes do Rumo: frases já gravadas (ferramentas/vozes.py), iguais em qualquer aparelho. Cada voz é um ficheiro com as frases todas em MP3. */
+/* Vozes do Norteo: frases já gravadas (ferramentas/vozes.py), iguais em qualquer aparelho. Cada voz é um ficheiro com as frases todas em MP3. */
 export const GRAVADAS={rui:["Rui","homem"],ines:["Inês","mulher"],marta:["Marta","mulher"]};
 const RITMO={"0.85":"devagar","1":"normal","1.2":"depressa"};
 const guardadas=new Map();

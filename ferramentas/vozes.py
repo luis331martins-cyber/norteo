@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Grava as vozes do Rumo: docs/vozes/{voz}-{ritmo}.bin
+"""Grava as vozes do Norteo: docs/vozes/{voz}-{ritmo}.bin
 Cada ficheiro: 4 bytes com o tamanho do índice (little endian), o índice {frase:[início,tamanho]} em JSON, e os MP3 seguidos.
 Vozes feitas por computador: Piper pt_PT-tugão (CC0) e Supertonic 3 (OpenRAIL-M; obriga a dizer que são feitas por computador).
 Uso: vozes.py pasta_dos_modelos docs/vozes voz [voz ...]

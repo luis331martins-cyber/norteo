@@ -1,4 +1,4 @@
-/* Configuração do Firebase, para a conta do Rumo. Estes valores não são secretos: quem protege os dados são as regras do Firestore. */
+/* Configuração do Firebase, para a conta do Norteo. Estes valores não são secretos: quem protege os dados são as regras do Firestore. */
 self.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDWHdg-oDKxajewRlQa1IYJrvVOhrxJeqs",
   authDomain: "casa-martins-a983d.firebaseapp.com",

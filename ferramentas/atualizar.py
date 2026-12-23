@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atualiza sozinho os locais, as ruas e as portas do Rumo com a versão mais recente do Overture Maps (sai uma por mês).
+"""Atualiza sozinho os locais, as ruas e as portas do Norteo com a versão mais recente do Overture Maps (sai uma por mês).
 Corre todas as semanas em .github/workflows/locais.yml; se não houver versão nova, não faz nada.
 A lista nova só substitui a antiga se estiver completa. docs/lista.json diz a versão e quantos há de cada.
 Uso: pip install pyarrow; python3 ferramentas/atualizar.py docs [--forcar]"""
@@ -85,7 +85,7 @@ def conta(d):
 def main():
     destino=sys.argv[1];marca=destino+'/lista.json'
     antes=json.load(open(marca)) if os.path.exists(marca) else {'versao':'',**conta(destino)}
-    v=recente();print('Versão do Rumo:',antes['versao'] or '?','| mais recente:',v,flush=True)
+    v=recente();print('Versão do Norteo:',antes['versao'] or '?','| mais recente:',v,flush=True)
     if v<=antes['versao'] and '--forcar' not in sys.argv:return print('Já está atualizado.')
     with tempfile.TemporaryDirectory(dir=os.environ.get('RUNNER_TEMP')) as T:
         N=T+'/novo';os.makedirs(N+'/portas');bruto=[T+'/'+x+'.parquet' for x in('lugares','moradas','uso','infra','edificios')]

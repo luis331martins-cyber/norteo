@@ -1,4 +1,4 @@
-/* Conta do Rumo: a mesma nos vários aparelhos. Guarda o que é teu e os avisos de Polícia.
+/* Conta do Norteo: a mesma nos vários aparelhos. Guarda o que é teu e os avisos de Polícia.
    Usa o projeto Firebase da app Casa Martins, mas com contas, sessão e dados à parte: cada conta tem um espaço só dela,
    households/RUMO…, com um código que só essa conta conhece. As regras do Firestore já o permitem. */
 const SDK="https://www.gstatic.com/firebasejs/12.19.0/firebase-";

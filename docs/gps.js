@@ -534,7 +534,7 @@ async function pesquisar(q,onde=ondeProcurar()){
     if(l.length)mostrar(f.nossos.aviso&&!f.meus.length&&!f.portas.length&&!f.tt.length&&!f.osm.length?f.nossos.aviso:"",l);
     else if(!falta)mostrar("",[],!navigator.onLine||!rede?navigator.onLine?"A pesquisa não respondeu. Tenta daqui a pouco.":"Sem rede para pesquisar.":"Nada encontrado.");
     if(!l.length&&!falta&&rede&&onde.length){const b=el("button","Procurar em todos os países","todos");b.onclick=()=>pesquisar(q,[]);$("lista").append(b)}
-    if(!l.length&&!falta&&navigator.onLine){const a=abreApp("Waze",noWaze(q,SO));a.className="todos";a.textContent="Procurar no Waze";$("lista").append(a,el("p","No Waze, abre o local, toca em Partilhar e copia o link. Volta aqui e cola-o na pesquisa: o Rumo leva-te lá.","nota"))}
+    if(!l.length&&!falta&&navigator.onLine){const a=abreApp("Waze",noWaze(q,SO));a.className="todos";a.textContent="Procurar no Waze";$("lista").append(a,el("p","No Waze, abre o local, toca em Partilhar e copia o link. Volta aqui e cola-o na pesquisa: o Norteo leva-te lá.","nota"))}
     else if($("lista").hidden)mostrar("",[],"À procura…");
   };
   const fim=p=>p.then(()=>{rede=true},()=>{}).then(()=>{falta--;pintar()});
@@ -957,7 +957,7 @@ const ligarConta=()=>aLigar||=(async()=>{
   pronto=true;espera.forEach(receberDados);if(!primeiraVez)enviar();
   return c;
 })().finally(()=>aLigar=null);
-const porqueConta=e=>{const c=e.code||"";return e.message==="casa"?"Esse e-mail já é da app Casa Martins. Cria a conta do Rumo com outro e-mail ou só com um nome."
+const porqueConta=e=>{const c=e.code||"";return e.message==="casa"?"Esse e-mail já é da app Casa Martins. Cria a conta do Norteo com outro e-mail ou só com um nome."
   :/email-already/.test(c)?"Já existe uma conta com esse nome. Se é tua, toca em Entrar.":/weak-password/.test(c)?"A palavra-passe tem de ter pelo menos 6 letras ou números.":/invalid-email|missing-email/.test(c)?"Esse e-mail ou nome não serve. Usa só letras, números e pontos."
   :/invalid|wrong|not-found|missing-password/.test(c)?"O nome ou a palavra-passe não estão certos. Se ainda não tens conta, toca em Criar conta.":c==="auth/too-many-requests"?"Demasiadas tentativas. Espera uns minutos.":"Não consegui ligar. Vê se tens rede e tenta outra vez."};
 async function marcarPolicia(o){
@@ -970,7 +970,7 @@ async function marcarPolicia(o){
 }
 let criar=false;
 function modoConta(n){
-  criar=n;$("centrar").setAttribute("aria-pressed",!n);$("cnova").setAttribute("aria-pressed",n);$("ctit").textContent=n?"Criar conta":"Entrar no Rumo";$("cok").textContent=n?"Criar conta":"Entrar";
+  criar=n;$("centrar").setAttribute("aria-pressed",!n);$("cnova").setAttribute("aria-pressed",n);$("ctit").textContent=n?"Criar conta":"Entrar no Norteo";$("cok").textContent=n?"Criar conta":"Entrar";
   $("cpin").autocomplete=n?"new-password":"current-password";$("cpin").placeholder=n?"Palavra-passe (6 ou mais)":"Palavra-passe";$("cesqueci").hidden=n;$("cerro").textContent="";
 }
 $("centrar").onclick=()=>modoConta(false);
@@ -1069,7 +1069,7 @@ function porModo(m){
   calcular();
 }
 $("modos").onclick=e=>{const m=e.target.closest("button")?.dataset.m;if(m)porModo(m)};
-/* as outras apps só aparecem quando o Rumo não consegue mesmo dar o percurso */
+/* as outras apps só aparecem quando o Norteo não consegue mesmo dar o percurso */
 function resumo(t,erro,outras){$("resumo").className=erro?"erro":"";$("resumo").textContent=t;$("recurso").hidden=!outras}
 
 /* Percurso de carro com trânsito */
@@ -1203,7 +1203,7 @@ function vozes(){
 function encherVozes(){
   const l=vozes(), s=$("dqualvoz"), o=(t,v)=>{const e=el("option",t);e.value=v;return e};
   const grupo=(n,x)=>{const e=el("optgroup");e.label=n;e.append(...x);return e};
-  s.replaceChildren(grupo("Do Rumo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(`${x.nome}, do aparelho`,x.id)):[o("A do aparelho","aparelho")]));
+  s.replaceChildren(grupo("Do Norteo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(`${x.nome}, do aparelho`,x.id)):[o("A do aparelho","aparelho")]));
   s.value=gravada()?def.qualvoz:l.find(x=>x.id===def.qualvoz)?.id||l[0]?.id||"aparelho";
   $("dvozes").textContent=gravada()?"Não diz os nomes das ruas":"Diz também os nomes das ruas";
 }
@@ -1453,7 +1453,7 @@ let pedido=null;
 const instalada=matchMedia("(display-mode:standalone)").matches||navigator.standalone===true;
 $("instalar").hidden=instalada;
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedido=e});
-addEventListener("appinstalled",()=>{$("instalar").hidden=true;aviso("Instalada. Abre-a pelo ícone Rumo.")});
+addEventListener("appinstalled",()=>{$("instalar").hidden=true;aviso("Instalada. Abre-a pelo ícone Norteo.")});
 $("instalar").onclick=async()=>{
   if(pedido){const p=pedido;pedido=null;p.prompt();return}
   const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -1467,7 +1467,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v56", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v57", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

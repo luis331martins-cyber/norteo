@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pesquisa, locais e números das portas de Espanha para o Rumo -> docs/es/{nomes,locais,portas}, comprimidos (.gz).
+"""Pesquisa, locais e números das portas de Espanha para o Norteo -> docs/es/{nomes,locais,portas}, comprimidos (.gz).
 O conteúdo é o mesmo dos ficheiros de Portugal (ver locais.py e portas.py); a compressão é para caber no site.
 Dados: Overture Maps. Locais: Meta, Foursquare, Microsoft e outros (CDLA Permissive 2.0 e Apache 2.0). Moradas: CNIG e Catastro (CC BY 4.0).
 Terras, parques, zonas industriais e edifícios com nome: OpenStreetMap (ODbL).

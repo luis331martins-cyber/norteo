@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Estádios, pontes e monumentos com forma própria no mapa do Rumo -> docs/marcos.json
+"""Estádios, pontes e monumentos com forma própria no mapa do Norteo -> docs/marcos.json
 Uso: marcos.py SAIDA [CACHE]     (precisa de numpy, shapely e pyarrow)
 Plantas e alturas: OpenStreetMap (ODbL), através da Overture Maps. As bancadas são calculadas a partir da planta e do
 relvado; as alturas sem dados e as cores são aproximadas."""

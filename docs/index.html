@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Rumo</title>
+<title>Norteo</title>
 <meta name="description" content="Mapa, pesquisa de moradas e percursos.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/simbolo8.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="https://luis331martins-cyber.github.io/rumo/icons/simbolo8-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Rumo">
+<meta name="apple-mobile-web-app-title" content="Norteo">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
@@ -316,10 +316,10 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 <div id="vel" class="cartao" hidden><svg viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="12" y1="80" x2="88" y2="80"><stop offset="0" stop-color="#35e07a"/><stop offset=".55" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs><path d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="var(--trilho)" pathLength="100"/><path id="cheio" d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="url(#arco)" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg><strong id="kmh">0</strong>km/h<span id="limite" role="img" hidden></span></div>
 <div id="viagem" class="cartao" hidden><div><strong id="vtempo"></strong><span id="vresto"></span></div><button id="parar">Terminar</button></div>
 <dialog id="comoinstalar" class="cartao" aria-labelledby="ititulo">
-  <h1 id="ititulo">Instalar o Rumo</h1><ol id="ipassos"></ol>
+  <h1 id="ititulo">Instalar o Norteo</h1><ol id="ipassos"></ol>
   <p>No CarPlay ou Android Auto não se instala nada: escolhe o destino no telemóvel e abre-o no Waze, Google Maps ou Apple Maps.</p>
-  <p id="setup" hidden>Num rádio Android também podes usar o setup: <a href="Rumo.apk" download>descarregar o setup</a></p>
-  <p id="setupios" hidden>Se o símbolo ou o nome saírem errados, usa o setup do iPhone no Safari: <a href="Rumo.mobileconfig">descarregar o setup</a>. Depois abre Definições e toca em “Perfil descarregado”.</p>
+  <p id="setup" hidden>Num rádio Android também podes usar o setup: <a href="Norteo.apk" download>descarregar o setup</a></p>
+  <p id="setupios" hidden>Se o símbolo ou o nome saírem errados, usa o setup do iPhone no Safari: <a href="Norteo.mobileconfig">descarregar o setup</a>. Depois abre Definições e toca em “Perfil descarregado”.</p>
   <form method="dialog"><button id="iok">Percebi</button></form>
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
@@ -331,7 +331,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <p>Guarda a Casa, o Trabalho, os favoritos, as pesquisas, as moradas corrigidas, os avisos, as definições e a chave do TomTom. As fotografias e a voz ficam em cada aparelho.</p>
   </section>
   <section><h2>A app</h2>
-    <div class="grupo"><div class="op"><span>Rumo<small id="dversao" role="status"></small><small id="dlista"></small></span><button id="datualizar" class="curto">Atualizar</button></div></div>
+    <div class="grupo"><div class="op"><span>Norteo<small id="dversao" role="status"></small><small id="dlista"></small></span><button id="datualizar" class="curto">Atualizar</button></div></div>
   </section>
   <section><h2>Mapa</h2>
     <div class="grupo"><div class="op larga" id="dmapas"><div class="seg" role="group" aria-label="Fundo do mapa"><button data-mapa="desenho">Mapa</button><button data-mapa="sat">Satélite</button></div>
@@ -366,7 +366,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
     <label class="op"><span>Radares fixos<small id="dradares"></small></span><input type="checkbox" data-d="radares"></label>
     <label class="op"><span>Avisar do que marcaste no mapa</span><input type="checkbox" data-d="meus"></label>
     </div>
-    <p>As vozes do Rumo são feitas por computador (Piper e Supertonic) e soam igual em qualquer aparelho.</p>
+    <p>As vozes do Norteo são feitas por computador (Piper e Supertonic) e soam igual em qualquer aparelho.</p>
     <p>Os radares oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
   </section>
   <section><h2>Velocidade</h2>
@@ -440,7 +440,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   <p id="satexto"></p>
   <button type="button" id="ssim" class="linhab perigo">Terminar sessão</button>
   <button type="button" id="snao" class="linhab">Cancelar</button></dialog>
-<dialog id="dconta" class="cartao conta" aria-labelledby="ctit"><img src="icons/simbolo8-192.png" alt="" width="60" height="60"><h1 id="ctit">Entrar no Rumo</h1>
+<dialog id="dconta" class="cartao conta" aria-labelledby="ctit"><img src="icons/simbolo8-192.png" alt="" width="60" height="60"><h1 id="ctit">Entrar no Norteo</h1>
   <p>Tudo igual no telemóvel e no rádio. Se já tens conta da OnAir, usa a mesma.</p>
   <div class="seg" role="group" aria-label="Entrar ou criar conta"><button type="button" id="centrar">Entrar</button><button type="button" id="cnova">Criar conta</button></div>
   <form id="fconta"><div class="campo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></svg><input id="cnome" aria-label="E-mail ou nome" placeholder="E-mail ou nome" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></div>

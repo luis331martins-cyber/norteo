@@ -4,4 +4,5 @@ __pycache__/
 *.p12
 *.jks
 *.apk
+!docs/Norteo.apk
 !docs/Rumo.apk
