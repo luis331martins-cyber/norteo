@@ -1,18 +1,18 @@
 /* Service worker do Norteo: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
-   Ao mudar ficheiros, sobe a versão. O nome começa por "rumo-" para não se misturar com as outras apps deste endereço. */
-const VERSION="rumo-v57";
+   Ao mudar ficheiros, sobe a versão. O nome começa por "norteo-" para não se misturar com as outras apps deste endereço. */
+const VERSION="norteo-v58";
 const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","conta.js","portas.js","locais.js","fotos.js","vozes.js","radares.js","radares.json","firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo8.svg","icons/simbolo8-180.png","icons/simbolo8-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 /* A app abre sempre na versão que está em uso; a nova fica guardada ao lado, a app avisa, e só se passa para ela
-   quando se toca em Atualizar. A versão em uso fica escrita em "rumo-estado". */
-const ESTADO="rumo-estado", MINIMA=55; // sobe MINIMA só se uma versão antiga deixar de poder funcionar
+   quando se toca em Atualizar. A versão em uso fica escrita em "norteo-estado". */
+const ESTADO="norteo-estado", MINIMA=58; // sobe MINIMA só se uma versão antiga deixar de poder funcionar
 async function emUso(){
   const v=await (await (await caches.open(ESTADO)).match("versao"))?.text();
-  return v&&+v.slice(6)>=MINIMA&&await caches.has(v)?v:VERSION;
+  return v&&+v.slice(8)>=MINIMA&&await caches.has(v)?v:VERSION;
 }
 async function usar(v){
   await (await caches.open(ESTADO)).put("versao",new Response(v));
-  for(const k of await caches.keys())if(k.startsWith("rumo-")&&k!==v&&k!==VERSION&&k!==ESTADO)await caches.delete(k);
+  for(const k of await caches.keys())if(k.startsWith("norteo-")&&k!==v&&k!==VERSION&&k!==ESTADO)await caches.delete(k);
 }
 self.addEventListener("activate",e=>e.waitUntil(emUso().then(usar).then(()=>self.clients.claim())));
 self.addEventListener("message",e=>{if(e.data==="usar")e.waitUntil(usar(VERSION).then(()=>e.ports[0]?.postMessage(VERSION)))});

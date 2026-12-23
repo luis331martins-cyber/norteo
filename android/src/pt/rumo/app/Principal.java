@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 /** Mostra o GPS publicado no site, em ecrã inteiro. As novidades do site chegam sem instalar outra vez. */
 public class Principal extends Activity {
   static final String SITIO = "luis331martins-cyber.github.io";
-  static final String ENDERECO = "https://" + SITIO + "/rumo/";
+  static final String ENDERECO = "https://" + SITIO + "/norteo/";
   static final int MINIMO = 87; // versão do Chrome/WebView de que o mapa precisa
   /* O WebView não tem voz: liga a da página à do Android. E esconde o botão "Instalar". */
   static final String PONTE = "(function(){if(!window.speechSynthesis){"

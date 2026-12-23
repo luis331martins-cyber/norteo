@@ -1467,11 +1467,11 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v57", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="norteo-v58", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
-  const v=/VERSION="(rumo-v\d+)"/.exec(await r.text())?.[1];if(!v)throw new Error("versao");return v;
+  const v=/VERSION="(norteo-v\d+)"/.exec(await r.text())?.[1];if(!v)throw new Error("versao");return v;
 }
 /* Instala os ficheiros novos todos e só depois recarrega, para não misturar versões */
 async function atualizar(){
