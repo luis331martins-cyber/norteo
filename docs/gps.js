@@ -1389,8 +1389,34 @@ $("dcopiar").onclick=async()=>{
   try{await navigator.clipboard.writeText(t);$("dleva").textContent="Copiado. Cola-o já nas Notas e não o partilhes: leva a tua chave e as tuas moradas."}
   catch(e){prompt("Copia este texto e guarda-o nas Notas:",t)}
 };
+/* Texto só com os números de uma ou mais ruas: junta-os às tuas correções, sem mexer no resto.
+   {b:[lon,lat], casa:número, ruas:[{r:rua, m:morada, troca:1 se substitui os números que lá estão, v:[[número,dx,dy],…]}]}, dx e dy em milionésimos de grau */
+async function juntarRuas(t){
+  const diz=t=>{$("dleva").textContent=t};let o, l=[], velhas=[], casa=null;
+  try{
+    o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0))));
+    for(const {r,m,troca,v} of o.ruas){
+      const n=v.map(([n,x,y])=>{const p=[o.b[0]+x/1e6,o.b[1]+y/1e6];if(!p.every(Number.isFinite)||!/^\d{1,5}[A-Z]?$/.test(n))throw 0;return {nome:`${r} ${n}`,morada:m,p,tapa:p,rua:r}});
+      if(!n.length)continue;
+      l.push(...n);if(!casa&&troca&&o.casa)casa=n.find(d=>d.nome===`${r} ${o.casa}`);
+      if(troca){
+        const w=t=>simples(t).split(/[^a-z0-9]+/).filter(x=>x&&!/^(rua|r|de|da|do|das|dos)$/.test(x)).join(" "), c=n[0].p, perto=d=>n.some(q=>dist(q.p,d.p)<25);
+        for(const d of [...await portasPerto(c,400),...await semNumero(c,400)])if(w(d.rua)===w(r)&&perto(d))velhas.push({nome:d.rua,morada:d.morada,p:d.p,tapa:d.p,rua:d.rua,oculto:true});
+      }
+    }
+    if(!l.length)throw 0;
+  }catch(e){diz(navigator.onLine?"Esse texto não está completo. Copia-o outra vez.":"Sem rede. Tenta outra vez quando tiveres.");return}
+  const ruas=[...new Set(l.map(d=>d.rua))];
+  if(!confirm(`Pôr ${l.length} números em ${ruas.join(" e ")}?${casa?` A tua Casa fica no ${o.casa}.`:""}`))return;
+  /* saem as correções antigas destas portas */
+  const nova=[...l,...velhas], fica=m=>!nova.some(d=>dist(d.p,m.p)<4||m.tapa&&dist(d.p,m.tapa)<4);
+  minhas=[...nova,...minhas.filter(fica)].slice(0,500);guardar("minhas",minhas);
+  if(casa)guardar("casa",{nome:FAV.casa,morada:[casa.nome,casa.morada].filter(Boolean).join(", "),p:casa.p});
+  pintarPlacas();if(portasFeitas)desenharPortas();encherDef();diz(`${l.length} números guardados.`);
+}
 $("dcolar").onclick=()=>{
   const t=(prompt("Cola aqui o texto que copiaste:")||"").trim();if(!t)return;
+  if(t.startsWith("RUMORUA:"))return juntarRuas(t.slice(8));
   let o;try{if(!t.startsWith("RUMO1:"))throw 0;o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.slice(6).replace(/\s/g,"")),c=>c.charCodeAt(0))));if(!o||typeof o!=="object")throw 0}
   catch(e){$("dleva").textContent="Esse texto não está completo. Copia-o outra vez.";return}
   if(!confirm("Trocar os dados deste aparelho pelos do texto?"))return;
@@ -1441,7 +1467,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v55", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v56", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
