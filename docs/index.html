@@ -262,7 +262,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 }
 /* Ecrãs baixos: os botões da direita ficam em linha, para caberem todos */
 @media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#vel{--lado:104px}.grande #vel{--lado:124px}}
-/* Rádios muito largos e baixos: tudo numa coluna estreita à esquerda (em cima o cartão, em baixo a velocidade, as definições e a bússola)
+/* Rádios muito largos e baixos: tudo numa coluna estreita à esquerda (em cima as definições e a bússola, em baixo o cartão, que sobe ao escrever por causa do teclado), a velocidade em baixo ao lado do cartão
    e o mapa livre no resto. O "Ir" fica sempre à vista. */
 @media (min-width:640px) and (orientation:landscape) and (max-height:420px){
   :root{--col:min(330px,42vw);--ao-lado:calc(var(--l) + var(--col) + 26px);--fila:12px}
@@ -272,9 +272,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #atalhos button{flex:0 0 calc((100% - 12px)/3);justify-content:center;gap:5px;min-height:48px;padding:0 4px;border-radius:16px;font-size:14px;white-space:nowrap}#atalhos svg{flex:none;width:22px;height:22px}
   #instalar{min-height:36px;margin:4px 0 -6px}#lista{max-height:calc(100vh - var(--t) - var(--b) - 158px)}
   body.emviagem{--fila:98px}
-  #vel,.grande #vel{--lado:100px;left:calc(var(--l) + 12px);bottom:calc(var(--b) + var(--fila));font-size:12px}
-  #esq,.emviagem #esq{top:auto;left:calc(var(--l) + 126px);bottom:calc(var(--b) + var(--fila) + 22px);gap:12px}#esq button{width:56px;height:56px}
-  .destino:not(.emviagem) #esq,.destino:not(.emviagem) #vel,.pesquisa #esq,.pesquisa #vel{display:none}
+  #vel,.grande #vel{--lado:100px;left:calc(var(--ao-lado) - 2px);bottom:calc(var(--b) + 12px);font-size:12px}
+  #esq,.emviagem #esq{top:auto;left:calc(var(--l) + 12px);bottom:calc(var(--b) + var(--fila));gap:12px}#esq button{width:56px;height:56px}
+  body:not(.emviagem) #esq{top:calc(var(--t) + 12px);bottom:auto}
+  body:not(.pesquisa) #topo{top:auto;bottom:calc(var(--b) + 12px)}
+  .destino:not(.emviagem) #esq,.pesquisa #esq,.pesquisa #vel{display:none}
   #painel{padding:14px 16px 0}#painel:not([hidden]){display:flex;flex-direction:column}#painel>*{flex:none}
   .cab h1{font-size:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cab p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   #modos{margin:8px 0}#modos button{min-height:42px}#resumo{margin-bottom:8px}
@@ -296,8 +298,8 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #cerro{grid-column:1/3;margin:0;text-align:left;padding-left:8px;font-size:14px}#cesqueci{grid-column:3;min-height:36px;font-size:13px;line-height:1.15}
   #aviso,.emviagem #aviso{top:calc(var(--t) + 14px);left:var(--ao-lado);max-width:calc(100vw - var(--col) - 180px)}
   body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top:calc(var(--t) + 176px)}
-  .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) - 14px)}
-  .maplibregl-ctrl-attrib,.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--col) - 140px)}
+  .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) + 96px)}
+  .maplibregl-ctrl-attrib,.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--col) - 240px)}
 }
 @media (max-width:374px){#vel{--lado:100px}.maplibregl-ctrl-bottom-left{left:112px}#lado button{height:50px}}
 </style>
