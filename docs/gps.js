@@ -1,6 +1,7 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
 import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora} from "./vozes.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
+import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
 import * as radares from "./radares.js";
 import {emPortugal,emEspanha,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
@@ -133,11 +134,12 @@ function camadaTransito(){
   for(const o of ["flow","incidents"]){
     if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
     if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
-    if(!chave||!verTransito)continue;
+    if(!chave||!verTransito||o==="incidents"&&!semLista)continue;
     mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,mapaEscuro())],tileSize:512,maxzoom:18});
     mapa.addLayer({id:"tt-"+o,type:"raster",source:"tt-"+o},"rota-borda");
   }
-  }
+  linhasTransito();trazerProblemas();
+}
 /* Números das portas à volta do que se vê; onde os há do INE, escondem-se os do OpenStreetMap, que são os mesmos mas menos */
 /* onde há um ícone de um local mesmo em cima da porta, o número sobe para não ficar tapado */
 let comIcone=new Set();const chao=(p,a=0,b=0)=>(Math.round(p[0]*5e4)+a)+","+(Math.round(p[1]*5e4)+b); // quadrados de 2 m
@@ -152,6 +154,53 @@ async function portasNoMapa(){
   if(vez!==pedidoPortas||!mapa.getLayer("rota")||!def.portas)return;
   portasFeitas=p;listaINE=l;listaSem=v;comOSM=false;desenharPortas();clearTimeout(tTT);tTT=setTimeout(numerosTT,900);
 }
+/* Filas, acidentes, cortes e obras com marcadores nossos, de pé e fáceis de ler.
+   Se o TomTom não der a lista, ficam os desenhos dele (semLista). */
+let filas=[], filasEm=null, filasT=0, semLista=false, aTrazer=false, marcosTT=[];
+async function trazerProblemas(){
+  if(!mapa||!chave||!verTransito){filas=[];filasEm=null;return pintarFilas()}
+  const p=mapa.getCenter().toArray();
+  if(document.hidden||aTrazer||mapa.getZoom()<9||filasEm&&dist(filasEm,p)<8000&&Date.now()-filasT<17e4)return pintarFilas();
+  aTrazer=true;const k=chave;let falhou=false;
+  try{const l=await problemas(TT,k,p);if(k===chave){filas=l;filasEm=p}}catch(e){falhou=/^\d+$|resposta/.test(e.message)}
+  filasT=Date.now();filasEm??=p;aTrazer=false;
+  if(falhou!==semLista){semLista=falhou;if(falhou)filas=[];return camadaTransito()}
+  linhasTransito();pintarFilas();
+}
+/* as estradas cortadas não têm cor no trânsito: ficam a tracejado */
+function linhasTransito(){
+  if(!mapa?.getLayer("rota-borda"))return;
+  const d={type:"FeatureCollection",features:chave&&verTransito?filas.filter(q=>q.tipo===8&&q.pts.length>1).map(q=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:q.pts}})):[]};
+  if(mapa.getSource("cortes"))return mapa.getSource("cortes").setData(d);
+  mapa.addSource("cortes",{type:"geojson",data:d});
+  mapa.addLayer({id:"cortes",type:"line",source:"cortes",minzoom:12,paint:{"line-color":"#c5221f","line-width":["interpolate",["linear"],["zoom"],12,2,17,6],"line-dasharray":[1.5,1]}},"rota-borda");
+}
+/* Só os mais importantes do que se vê, sem ficarem uns por cima dos outros; as obras e os cortes sem demora só aparecem ao perto */
+function pintarFilas(){
+  if(!mapa)return;
+  const z=mapa.getZoom(), w=mapa.getContainer().clientWidth, h=mapa.getContainer().clientHeight, postos=[], escolhidos=new Set();
+  /* o marcador tem 100 por 50 pontos, com o bico em baixo: não pode ficar atrás dos painéis */
+  const caixas=["topo","painel","esq","lado","vel","manobra","viagem","reportar"].map(i=>$(i)?.getBoundingClientRect()).filter(r=>r?.width);
+  const livre=s=>s.x>54&&s.x<w-54&&s.y>70&&s.y<h-4&&!caixas.some(r=>s.x>r.left-50&&s.x<r.right+50&&s.y>r.top-4&&s.y<r.bottom+54);
+  if(z>=10)for(const q of filas){
+    if(escolhidos.size>=(LEVE()?6:10))break;
+    if(q.atraso<60&&z<(q.peso>=65?12:14.5))continue;
+    /* numa fila comprida, o sítio dela que está à vista mais perto do meio do ecrã */
+    const passo=Math.max(1,Math.floor(q.pts.length/30));let onde=null,m=1e9;
+    q.pts.forEach((p,i)=>{if(i%passo&&i!==q.pts.length>>1)return;const s=mapa.project(p);if(!livre(s))return;const d=Math.hypot(s.x-w/2,s.y-h/2);if(d<m){m=d;onde=[p,s]}});
+    const antigo=q.m&&(()=>{const s=mapa.project(q.m.getLngLat());return livre(s)?[q.m.getLngLat().toArray(),s]:null})();
+    onde=antigo||onde;if(!onde||postos.some(s=>Math.abs(s.x-onde[1].x)<96&&Math.abs(s.y-onde[1].y)<52))continue;
+    postos.push(onde[1]);escolhidos.add(q);
+    if(q.m)q.m.setLngLat(onde[0]);
+    else{
+      const b=el("button",null,"fila-tt");b.style.setProperty("--c",q.cor);b.innerHTML=`<i>${desenhoProblema(q)}</i>${q.atraso>=60?`<b>${minutos(q.atraso)}</b>`:""}`;
+      b.setAttribute("aria-label",frase(q));b.onclick=e=>{e.stopPropagation();aviso(frase(q),7000)};
+      q.m=new maplibregl.Marker({element:b,anchor:"bottom"}).setLngLat(onde[0]).addTo(mapa);marcosTT.push(q);
+    }
+  }
+  marcosTT=marcosTT.filter(q=>{if(escolhidos.has(q))return true;q.m.remove();q.m=null;return false});
+}
+mapa?.on("moveend",trazerProblemas);
 /* Junta às do INE as que só o OpenStreetMap tem. Os quadrados do mapa podem ainda estar a chegar: repete-se quando ele acaba. */
 let listaINE=[], listaSem=[], comOSM=false;
 /* Em viagem só interessam os números à volta do destino */
@@ -1525,7 +1574,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v63", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v64", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

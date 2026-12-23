@@ -172,6 +172,11 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 .folha{max-width:none;margin:auto auto max(var(--b),10px);width:min(560px,calc(100% - 20px));border-radius:32px}
 #dpaises{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 12px 0}#dpaises button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--fundo2);font-size:15px}#dpaises [aria-pressed=true]{background:var(--botao);border:2.5px solid transparent;color:#fff;font-weight:600}
 .todos{display:grid;place-items:center;text-decoration:none;width:100%;min-height:48px;margin:4px 0 12px;border-radius:16px;background:var(--fundo2);color:var(--letra);font-weight:600}
+/* filas, acidentes e obras: de pé, com o mesmo ar da Casa e do Trabalho */
+.fila-tt{z-index:1;display:flex;align-items:center;gap:7px;height:42px;margin-top:-9px;padding:3px;border:3px solid var(--c);border-radius:24px;background:#fff;color:#111;filter:drop-shadow(0 3px 4px #0007);cursor:pointer}
+.fila-tt::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid var(--c)}
+.fila-tt i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center}.fila-tt svg{width:23px;height:23px}
+.fila-tt b{padding-right:10px;font-size:18px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .meu{width:48px;height:58px;padding:0;background:none;filter:drop-shadow(0 3px 4px #0007)}.meu svg{display:block}
 .fim{width:100%;min-height:54px;border-radius:22px;background:var(--fundo2);font-weight:600}
 .opcoes{display:grid;gap:10px;margin:16px 0}.opcoes a{display:grid;place-items:center;min-height:56px;border-radius:16px;background:var(--c);color:#fff;text-decoration:none;font-weight:700;font-size:18px}
