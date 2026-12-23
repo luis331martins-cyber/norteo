@@ -65,7 +65,9 @@ function semSol(){
 /* no iPhone, o Automático segue o tema do iPhone; no rádio, que costuma ter sempre o mesmo tema, segue o sol */
 const temaIOS=SO==="ios"&&matchMedia("(prefers-color-scheme:dark)");
 const noite=()=>def.tema==="auto"?temaIOS?temaIOS.matches:semSol():def.tema==="escuro";
-let vestida=null;
+/* o mapa, no Automático, segue sempre o sol: claro de dia, escuro a partir do pôr do sol */
+const mapaEscuro=()=>def.tema==="auto"?semSol():noite();
+let vestida=null, mapaVestido=null;
 function vestir(){
   vestida=noite();guardar("noite",vestida);
   const r=document.documentElement;r.dataset.tema=noite()?"escuro":"claro";
@@ -107,7 +109,7 @@ function estilo(){
   if(!mapa)return;
   temMapa=false;clearTimeout(tMapa);tMapa=0;
   if(!planta){planta=guardada();if(!planta){pedirPlanta().then(estilo,mapaFalhou);return}pedirPlanta().catch(()=>{})}
-  const n=noite(), q=satQual(), sat=eSat();satAgora=sat?JSON.stringify(q):"";
+  const n=mapaVestido=mapaEscuro(), q=satQual(), sat=eSat();satAgora=sat?JSON.stringify(q):"";
   const e=vestirMapa(null,JSON.parse(planta),n||sat,def.portas);
   mapa.setStyle(sat?satelite(e,{pt:q.pt,chave:q.tt?chave:"",noite:n}):e,{diff:false});
 }
@@ -120,9 +122,9 @@ function mapaFalhou(e){
   if(falhas>=3)aviso(`${AVISO_MAPA}. ${navigator.onLine?"Tens internet, mas o servidor do mapa não responde":"Este aparelho está sem internet"}. Continuo a tentar. (${e?.status||"sem resposta"})`,0);
 }
 function verSat(){if(eSat()&&satAgora!==JSON.stringify(satQual()))estilo()}
-const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
+const rever=()=>{if(noite()!==vestida)vestir();if(mapaEscuro()!==mapaVestido)estilo()};
 setInterval(rever,6e4);
-if(temaIOS){temaIOS.addEventListener?.("change",rever);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rever()})}
+temaIOS&&temaIOS.addEventListener?.("change",rever);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rever()});
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
 const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).flatMap((r,i)=>r===rota?[]:[{...troco(r.pts,-2),id:i}]),troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
@@ -132,7 +134,7 @@ function camadaTransito(){
     if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
     if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
     if(!chave||!verTransito)continue;
-    mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,noite())],tileSize:512,maxzoom:18});
+    mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,mapaEscuro())],tileSize:512,maxzoom:18});
     mapa.addLayer({id:"tt-"+o,type:"raster",source:"tt-"+o},"rota-borda");
   }
   }
@@ -157,7 +159,7 @@ const filtroPortas=()=>viagem&&destino?["all",["<",["abs",["-",["get","x"],desti
 function numerosDaViagem(){if(mapa?.getLayer("ine"))mapa.setFilter("ine",filtroPortas());if(mapa?.getLayer("portas"))mapa.setLayoutProperty("portas","visibility",viagem||listaINE.length?"none":"visible")}
 function desenharPortas(){
   if(!mapa.getLayer("rota"))return;
-  const l=listaINE.filter(q=>!corrigida(q.p)), n=noite()||eSat(), osm=mapa.getLayer("portas");
+  const l=listaINE.filter(q=>!corrigida(q.p)), n=mapaEscuro()||eSat(), osm=mapa.getLayer("portas");
   for(const q of listaSem){const t=doTT.get(idDe(q.p));if(t&&!corrigida(q.p))l.push({...q,n:t})}
   for(const m of minhas)if(m.rua&&!m.oculto&&dist(m.p,portasFeitas)<1200)l.push({n:m.nome.slice(m.rua.length+1),rua:m.rua,morada:m.morada,p:m.p});
   if(l.length&&osm){
@@ -244,7 +246,7 @@ async function locaisNoMapa(){
   const vez=++pedidoLocais;let l;try{l=await locaisPerto(p,2500)}catch(e){return}
   await Promise.all(Object.keys(LOCAIS).map(async t=>{if(imgLocais[t])return;const i=new Image(64,64);i.src="data:image/svg+xml,"+encodeURIComponent(iconeLocal(t,64));try{await i.decode();imgLocais[t]=i}catch(e){}}));
   if(vez!==pedidoLocais||!mapa.getLayer("rota")||!def.portas)return;
-  locaisFeitos=p;const n=noite()||eSat();
+  locaisFeitos=p;const n=mapaEscuro()||eSat();
   comIcone=new Set(l.flatMap(d=>[-1,0,1].flatMap(a=>[-1,0,1].map(b=>chao(d.p,a,b)))));if(portasFeitas&&listaINE.length)desenharPortas();
   const dados={type:"FeatureCollection",features:l.map(d=>({type:"Feature",properties:{nome:d.nome,tipo:d.tipo,c:d.certeza-(d.tipo==="z"?4:0),x:d.p[0],y:d.p[1]},geometry:{type:"Point",coordinates:d.p}}))};
   /* em Portugal, os nossos substituem os do OpenStreetMap, para não virem a dobrar */
@@ -298,7 +300,7 @@ function predios(){
   const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source;
   if(!def.predios||LEVE()||!fonte||eSat())return;
   /* cores calmas; as casas ficam baixas, para não tapar as ruas, e as torres e os monumentos sobressaem */
-  const n=noite(), ESCALA=v=>["interpolate",["linear"],v,0,0,5,2.5,20,11,40,28,80,62,200,155], alto=ESCALA(["max",["coalesce",["get","render_height"],6],5]), pe=ESCALA(["coalesce",["get","render_min_height"],0]);
+  const n=mapaEscuro(), ESCALA=v=>["interpolate",["linear"],v,0,0,5,2.5,20,11,40,28,80,62,200,155], alto=ESCALA(["max",["coalesce",["get","render_height"],6],5]), pe=ESCALA(["coalesce",["get","render_min_height"],0]);
   const cresce=v=>["interpolate",["linear"],["zoom"],14,0,15.2,v], comum={source:fonte,"source-layer":"building",filter:["all",["!",["has","hide_3d"]],["!",["in",["floor",["/",["coalesce",["id"],0],10]],["literal",marcos?.fora||[]]]]]};
   mapa.setLight({anchor:"map",position:[1.3,235,52],color:"#fff",intensity:n?.36:.34});
   mapa.addLayer({id:"predios-sombra",type:"fill",...comum,minzoom:15,paint:{"fill-color":n?"#000":"#55555c","fill-opacity":["interpolate",["linear"],["zoom"],15,0,16,n?.35:.12],"fill-antialias":false,
@@ -325,8 +327,8 @@ if(mapa){
     /* por cima de todas as estradas (a ordem muda de estilo para estilo) e por baixo dos nomes que vêm depois */
     const estrada=cs.map(c=>c["source-layer"]).lastIndexOf("transportation"), antes=estrada<0?undefined:cs[estrada+1]?.id, tinta={"line-cap":"round","line-join":"round"};
     mapa.addSource("rota",{type:"geojson",data:geo()});
-    mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":noite()&&!eSat()?"#000000":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
-    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-2,noite()&&!eSat()?"#8a8a92":"#8e8e96",-1,noite()?"#2fd173":"#12a150",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
+    mapa.addLayer({id:"rota-borda",type:"line",source:"rota",layout:tinta,paint:{"line-color":mapaEscuro()&&!eSat()?"#000000":"#ffffff","line-width":["interpolate",["linear"],["zoom"],10,8,15,13,18,24]}},antes);
+    mapa.addLayer({id:"rota",type:"line",source:"rota",layout:tinta,paint:{"line-color":["match",["get","nivel"],-2,mapaEscuro()&&!eSat()?"#8a8a92":"#8e8e96",-1,mapaEscuro()?"#2fd173":"#12a150",1,"#f2a600",2,"#ea6a00",3,"#c5221f",4,"#7a0c0c","#f2a600"],"line-width":["interpolate",["linear"],["zoom"],10,5,15,8.5,18,17]}},antes);
     predios();camadaTransito();radaresNoMapa();
     portasFeitas=null;portasNoMapa();locaisFeitos=null;locaisNoMapa();
   });
@@ -1380,7 +1382,7 @@ function encherDef(){
   for(const c of campos)c.type==="checkbox"?c.checked=c.dataset.d==="leve"?LEVE():c.dataset.d==="predios"?def.predios&&!LEVE():def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;encherVozes();
   fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
-  $("ntema").textContent=temaIOS?"Automático: segue o tema do iPhone, claro ou escuro.":"Automático: claro de dia e escuro de noite.";
+  $("ntema").textContent=temaIOS?"Automático: o mapa fica claro de dia e escuro a partir do pôr do sol. Os menus seguem o tema do iPhone.":"Automático: claro de dia e escuro a partir do pôr do sol.";
   for(const b of $("temas").children)b.setAttribute("aria-pressed",b.dataset.t===def.tema);
   for(const k of ["portagens","autoestradas","barcos"])document.querySelector(`[data-d=${k}]`).disabled=!chave;
   $("devitar").hidden=!!chave;estadoTransito();$("dabrir").textContent=chave?"Mudar":"Ligar";
@@ -1523,7 +1525,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v62", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v63", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
