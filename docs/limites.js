@@ -53,3 +53,36 @@ async function pedir(c){
   }catch(e){qual=(qual+1)%FONTES.length;espera=Date.now()+Math.min(60000,3000*2**falhas++)} // cada vez mais devagar
   finally{aPedir=false}
 }
+
+/* ---------- quando o OpenStreetMap não diz ---------- */
+/* TomTom (com a chave): o limite da rua onde vais. Vale enquanto seguires por ela, até 250 m */
+let tt=null, ttPede=false, ttEspera=0;
+export function limiteTT(base,chave,p,dir,vel,conta){
+  if(!chave||dir==null)return null;
+  const vale=tt&&dist(tt.p,p)<250&&Math.abs((tt.dir-dir+540)%360-180)<35;
+  if(!vale&&!ttPede&&vel>2&&Date.now()>ttEspera&&conta()){
+    ttPede=true;
+    fetch(`${base}search/2/reverseGeocode/${p[1].toFixed(6)},${p[0].toFixed(6)}.json?returnSpeedLimit=true&heading=${Math.round(dir)}&radius=40&key=${encodeURIComponent(chave)}`,{signal:AbortSignal.timeout?.(8000)})
+      .then(r=>r.ok?r.json():Promise.reject(new Error(r.status))).then(j=>{const m=/^([\d.]+)\s*(KPH|MPH)$/i.exec(j.addresses?.[0]?.address?.speedLimit||"");tt={p,dir,v:m?Math.round(m[1]*(/m/i.test(m[2][0])?1.609:1)/5)*5:null};ttEspera=Date.now()+12000})
+      .catch(()=>{ttEspera=Date.now()+60000}).finally(()=>{ttPede=false});
+  }
+  return vale?tt.v:null;
+}
+/* Sem nada disso, o limite geral da lei para o tipo de estrada: é uma estimativa, e no ecrã aparece a cinzento.
+   vias: [{pts, classe, sub, ramo}] do próprio mapa */
+export function limiteGeral(vias,p,dir,casas,espanha){
+  const kx=Math.cos(p[1]*rad)*MLAT;let m=null;
+  for(const v of vias)for(let i=0;i<v.pts.length-1;i++){
+    const a=v.pts[i],b=v.pts[i+1],ax=(a[0]-p[0])*kx,ay=(a[1]-p[1])*MLAT,vx=(b[0]-a[0])*kx,vy=(b[1]-a[1])*MLAT,n=vx*vx+vy*vy;if(!n)continue;
+    const u=Math.max(0,Math.min(1,-(ax*vx+ay*vy)/n)), d=Math.hypot(ax+u*vx,ay+u*vy);if(d>30)continue;
+    let dif=0;if(dir!=null){dif=Math.abs((rumo(a,b)-dir+540)%360-180);if(dif>90)dif=180-dif;if(dif>35)continue}
+    const nota=d+dif/3;if(!m||nota<m.nota)m={nota,v};
+  }
+  if(!m)return null;
+  const {classe,sub,ramo}=m.v;
+  if(sub==="living_street")return 20;
+  if(ramo)return 60; // nos acessos, por precaução
+  if(classe==="motorway")return 120;
+  if(!casas)return 90;
+  return espanha&&["minor","service"].includes(classe)?30:50;
+}

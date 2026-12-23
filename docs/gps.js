@@ -4,13 +4,13 @@ import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
 import * as radares from "./radares.js";
 import {emPortugal,emEspanha,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
-import {dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
+import {sitioEm,dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
 import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
 import * as casa from "./conta.js";
 import {icone} from "./icones.js";
-import {limiteOSM} from "./limites.js";
+import {limiteOSM,limiteTT,limiteGeral} from "./limites.js";
 /* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
 const MAPA="https://tiles.openfreemap.org/styles/liberty";
 const MORADAS="https://photon.komoot.io/api/";
@@ -49,7 +49,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
-const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",volume:"70",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* Espanha passou a ter lista própria: junta-se uma vez a quem só tinha Portugal */
 if(!def.comEspanha){def.comEspanha=true;if(def.paises.join()==="PT")def.paises=["PT","ES"]}
@@ -134,7 +134,7 @@ const comTransito=()=>!!(chave&&verTransito);
 let neutras=false;
 function camadaTransito(){
   if(!mapa?.getLayer("rota"))return;
-  if(neutras!==comTransito())return estilo(); // muda a cor das estradas e volta aqui
+  if(neutras!==comTransito()){trazerProblemas();return estilo()} // muda a cor das estradas e volta aqui
   for(const o of ["flow","incidents"]){
     if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
     if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
@@ -419,7 +419,7 @@ if(mapa){
   mapa.on("contextmenu",e=>{largar();escolher(e.lngLat)});
 }
 /* O teu boneco. Em 3D, é desenhado outra vez quando o mapa roda ou inclina; sem 3D neste aparelho, fica a seta plana. */
-const pontoEu=mapa&&new maplibregl.Marker({element:el("div",null,"ponto")});
+const pontoEu=mapa&&new maplibregl.Marker({element:el("div",null,"ponto"),subpixelPositioning:true});
 let m3d=null, pedido3d=null, sem3d=false;
 const abrir3d=()=>pedido3d||=import("./bonecos3d.js").then(m=>{m3d=m}).catch(()=>{sem3d=true});
 const corBoneco=()=>(CORES[def.corBoneco]||CORES.azul)[1];
@@ -431,12 +431,12 @@ function pintarEu(){
   if(plano){
     const b=tipo==="bolinha"&&eu.rumo==null?"bolinha":"seta", k=b+def.corBoneco;
     if(e.dataset.k!==k){e.dataset.k=k;e.classList.remove("tres");e.innerHTML=BONECOS[b][1](corBoneco());pontoEu.setRotationAlignment("map").setPitchAlignment("map")}
-    pontoEu.setRotation(b==="bolinha"?0:virado);return;
+    pontoEu.setRotation(b==="bolinha"?0:viradoAgora());return;
   }
   if(!m3d){abrir3d().then(pintarEu);return}
   /* sem rede na primeira vez, fica a seta plana e tenta outra vez mais tarde */
   if(!m3d.pronto(tipo)){if(!e.dataset.k)pintarSeta();if(Date.now()>tentar3d){tentar3d=Date.now()+15000;m3d.carregar(tipo).then(()=>{tentar3d=0;pintarEu()}).catch(()=>{})}return}
-  const passo=LEVE()?6:2, graus=Math.round((virado-mapa.getBearing())/passo)*passo, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
+  const passo=LEVE()?6:2, graus=Math.round((viradoAgora()-mapa.getBearing())/passo)*passo, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
   if(e.dataset.k===k)return;
   let t=e.firstElementChild;
   if(t?.tagName!=="CANVAS"){t=el("canvas");t.width=t.height=Math.min(420,Math.round(168*nitidez()));e.replaceChildren(t);e.classList.add("tres");pontoEu.setRotationAlignment("viewport").setPitchAlignment("viewport").setRotation(0)}
@@ -467,22 +467,58 @@ const INCLINA=()=>LEVE()?42:60, PERTO=17;
 let perto0=PERTO; // sem destino, respeita-se a distância que escolheste com os dedos
 mapa?.on("zoomend",e=>{if(e.originalEvent)perto0=Math.max(16.3,Math.min(mapa.getZoom(),18.5))});
 /* parado, o GPS treme um metro ou dois: não vale a pena redesenhar o mapa por isso */
+/* O carro desliza de uma posição do GPS para a outra, ao mesmo tempo que o mapa, em vez de saltar.
+   O alvo é onde ele vai estar quando chegar a posição seguinte (pela velocidade, ao longo do percurso), para não andar atrasado. */
+let mostra=null, alvo=null, curso=null, ritmo=1, chegou=0;
+const viradoAgora=()=>mostra?mostra.r:virado, volta=(a,b)=>((b-a+540)%360+360)%360-180;
+const falta=()=>curso?Math.max(500,curso.t0+curso.d-performance.now()):900;
+function porCarro(){pontoEu.setLngLat(mostra.p);pintarEu()}
+function proximoAlvo(s){
+  const anda=eu.vel>1?Math.min(eu.vel*s,60):0;
+  if(viagem?.ponto&&viagem.em!=null){
+    let em=Math.min(rota.total??1e9,viagem.em+anda);
+    if(alvo?.rota===rota&&alvo.em>em&&alvo.em-em<8)em=alvo.em; // a travar, não anda para trás
+    const q=sitioEm(rota,em);return {p:q.p,r:anda||eu.vel>1?q.rumo:mostra?.r??q.rumo,em,rota};
+  }
+  if(!anda&&mostra&&dist(mostra.p,eu.p)<4)return {p:mostra.p,r:virado}; // parado, o GPS treme: o carro não
+  if(!anda||eu.rumo==null)return {p:eu.p,r:virado};
+  const g=Math.PI/180, m=anda/111320;
+  return {p:[eu.p[0]+m*Math.sin(eu.rumo*g)/Math.cos(eu.p[1]*g),eu.p[1]+m*Math.cos(eu.rumo*g)],r:virado};
+}
+function moverCarro(){
+  const agora=performance.now(), dt=(agora-chegou)/1000;
+  if(chegou&&dt>.15&&dt<4)ritmo+=(dt-ritmo)*.3;chegou=agora;
+  const s=Math.max(.3,Math.min(2.5,ritmo*1.15));alvo=proximoAlvo(s);
+  if(!mostra||document.hidden||dist(mostra.p,alvo.p)>150){curso=null;mostra={p:alvo.p,r:alvo.r};return porCarro()}
+  if(dist(mostra.p,alvo.p)<.05&&Math.abs(volta(mostra.r,alvo.r))<.5){curso=null;return pintarEu()}
+  const parado=!curso;curso={de:mostra.p,rd:mostra.r,t0:agora,d:s*1000,colado:false};if(parado)requestAnimationFrame(quadroCarro);
+}
+/* quando o mapa segue o carro, o carro fica preso ao centro do mapa: nem um ponto de diferença entre os dois */
+const colado=()=>curso?.colado&&centrar&&mapa.isEasing();
+function deslizar(p){const k=Math.min(1,(performance.now()-curso.t0)/curso.d);mostra={p:p||[0,1].map(i=>curso.de[i]+(alvo.p[i]-curso.de[i])*k),r:curso.rd+volta(curso.rd,alvo.r)*k};porCarro();return k}
+function quadroCarro(){
+  if(!curso)return;
+  if(!colado()&&deslizar()>=1){curso=null;return}
+  requestAnimationFrame(quadroCarro);
+}
+mapa?.on("move",()=>{if(colado())deslizar(mapa.getCenter().toArray())});
 function irPara(o){
-  if(!mapa.isMoving()){
+  if(!mapa.isMoving()&&!(eu?.vel>1)){
     const q=mapa.getPadding(), r=Math.abs((mapa.getBearing()-o.bearing+540)%360-180);
     if(dist(mapa.getCenter().toArray(),o.center)<2.5&&r<2&&Math.abs(mapa.getZoom()-o.zoom)<.02&&Math.abs(mapa.getPitch()-o.pitch)<.5&&["top","bottom","left","right"].every(k=>Math.abs((q[k]||0)-o.padding[k])<2))return;
   }
+  if(curso)curso.colado=dist(mapa.getCenter().toArray(),mostra.p)<1.5;
   mapa.easeTo(o);
 }
 function camara(){
   if(!mapa||!eu||!centrar)return;
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
-    irPara({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
+    irPara({center:alvo?.p||viagem.ponto||eu.p,bearing:alvo?.r??viagem.rumo,zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)},duration:falta(),easing:x=>x});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
     const h=mapa.getContainer().clientHeight, baixo=document.body.classList.contains("pesquisa")||mini?0:$("topo").offsetHeight;
-    irPara({center:eu.p,zoom:perto0,bearing:virado,pitch:INCLINA(),duration:900,easing:x=>x,
+    irPara({center:alvo?.p||eu.p,zoom:perto0,bearing:virado,pitch:INCLINA(),duration:falta(),easing:x=>x,
       padding:largo.matches?{top:h*.35,bottom:0,left:mini?0:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
@@ -526,10 +562,11 @@ function posicao({coords:c0,timestamp:quando}){
   eu={p:[c.longitude,c.latitude],prec:c.accuracy,rumo:anda?c.heading:null,vel:c.speed||0};
   if(mapa){
     if(anda)virado=c.heading;
-    pontoEu.setLngLat(eu.p).addTo(mapa);pintarEu();
+    if(primeira||!mostra)pontoEu.setLngLat(eu.p).addTo(mapa);
   }
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
+  if(mapa)moverCarro();
   velocidade();avisarMeus();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
@@ -538,22 +575,48 @@ ligarGps();
 /* ---------- velocidade e limite ---------- */
 let passou=false;
 const max0=(a,b)=>{const m=a&&b?Math.min(a,b):a||b;return m?m/.75:0};
+/* há casas à volta? (para saber se vale o limite das localidades) */
+let casas=null, aContar=false;
+function haCasas(){
+  const p=eu.p;
+  if(!aContar&&(!casas||dist(casas.p,p)>60)){
+    aContar=true;
+    portasPerto(p,120).then(l=>{let n=l.length;if(n<8&&mapa?.getLayer("rota")&&!emPortugal(p)){const s=mapa.project(p);n=new Set(mapa.queryRenderedFeatures([[s.x-120,s.y-120],[s.x+120,s.y+120]]).filter(f=>f.sourceLayer==="building").map(f=>f.id??JSON.stringify(f.geometry.coordinates[0]?.[0]))).size}casas={p,sim:n>=8}}).catch(()=>{casas={p,sim:casas?.sim??true}}).finally(()=>{aContar=false});
+  }
+  return casas?.sim??true;
+}
+let geral=null;
+function limiteDaLei(){
+  if(!mapa?.getLayer("rota")||!(emPortugal(eu.p)||emEspanha(eu.p)))return null;
+  if(geral&&Date.now()-geral.t<1800)return geral.v;
+  const s=mapa.project(mostra?.p||eu.p), h=mapa.getContainer();
+  if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight)return geral?.v??null;
+  const v=mapa.queryRenderedFeatures([[s.x-40,s.y-40],[s.x+40,s.y+40]]).filter(f=>f.sourceLayer==="transportation"&&!/path|rail|transit|ferry|pier|track/.test(f.properties.class)).flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.type==="MultiLineString"?f.geometry.coordinates:[]).map(pts=>({pts,classe:f.properties.class,sub:f.properties.subclass,ramo:+f.properties.ramp===1})));
+  geral={t:Date.now(),v:limiteGeral(v,eu.p,eu.rumo,haCasas(),!emPortugal(eu.p)&&emEspanha(eu.p))};return geral.v;
+}
+/* no máximo 400 perguntas por dia ao TomTom, para não gastar as que são dadas de graça */
+const contaLimites=()=>{const d=new Date().toDateString(), c=ler("limitesHoje",null), n=c?.d===d?c.n:0;if(n>=400)return false;guardar("limitesHoje",{d,n:n+1});return true};
+let ultimoLim=null;
 function velocidade(){
   $("vel").hidden=!def.vel||!eu||(!!destino&&!viagem);
   if(!eu)return;
   const kmh=Math.round(eu.vel*3.6), carro=!viagem||modo==="car", naRota=viagem&&!viagem.fora&&viagem.em!=null&&rota.limites;
-  let lim=null;
+  let lim=null, estima=false;
   if(def.limites&&carro){
     lim=naRota&&rota.limites.find(l=>viagem.em>=l.de&&viagem.em<l.ate)?.kmh||null;
-    if(!lim&&eu.prec<60)lim=limiteOSM(eu.p,eu.rumo,eu.vel);
+    if(!lim&&eu.prec<60)lim=limiteOSM(eu.p,eu.rumo,eu.vel)||limiteTT(TT,chave,eu.p,eu.rumo,eu.vel,contaLimites);
+    /* num cruzamento ou num túnel pode falhar uns segundos: fica o último */
+    if(lim)ultimoLim={v:lim,t:Date.now()};
+    else if(ultimoLim&&Date.now()-ultimoLim.t<4000)lim=ultimoLim.v;
+    else{const q=eu.prec<100?limiteDaLei():null;if(q){lim=q;estima=true}}
   }
-  const teu=+def.limite||0, demais=!!(lim&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
+  const teu=+def.limite||0, demais=!!(lim&&!estima&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
   $("kmh").textContent=kmh;$("vel").classList.toggle("demais",demais);
   /* o arco: com limite, três quartos são o limite; sem limite, vai até 160 */
   $("cheio").style.strokeDashoffset=100-100*Math.min(1,kmh/(max0(lim,teu)||160));$("cheio").style.opacity=kmh?1:0;
-  $("vel").classList.toggle("comlimite",!!lim);$("limite").hidden=!lim;$("limite").textContent=lim||"";$("limite").setAttribute("aria-label",lim?`Limite ${lim}`:"");
+  $("vel").classList.toggle("comlimite",!!lim);$("limite").hidden=!lim;$("limite").textContent=lim||"";$("limite").classList.toggle("estima",estima);$("limite").setAttribute("aria-label",lim?`Limite ${estima?"provável ":""}${lim}`:"");
   /* a voz avisa uma vez; só volta a avisar depois de abrandar */
-  const max=lim&&teu?Math.min(lim,teu):lim||teu;
+  const certo=estima?null:lim, max=certo&&teu?Math.min(certo,teu):certo||teu;
   if(demais&&!passou){passou=true;if(def.vozvel)dizer(`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
   else if(!max||kmh<=max-2)passou=false;
 }
@@ -992,7 +1055,7 @@ function contarRadares(){
 /* ---------- a tua conta: os mesmos dados em todos os aparelhos ---------- */
 /* Listas juntam-se quando se entra; no resto vale o que está na conta */
 /* dependem da força, do ecrã e das vozes de cada aparelho */
-const DO_APARELHO=["tema","silencio","predios","grande","tam","qualvoz","leve"];
+const DO_APARELHO=["tema","silencio","predios","grande","tam","qualvoz","volume","leve"];
 const paraConta=(k,v)=>k==="definicoes"&&v?Object.fromEntries(Object.entries(v).filter(([x])=>!DO_APARELHO.includes(x))):v;
 const MOSTRAR={
   tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT()},
@@ -1325,7 +1388,7 @@ const gravada=()=>{const g=/^g:(\w+)$/.exec(def.qualvoz)?.[1];return GRAVADAS[g]
 async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio){
   if(!voz)return;
   const g=gravada();
-  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio)||!voz)return}
+  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume)||!voz)return}
   doAparelho(t);
 }
 /* aqui foste tu que pediste: ouve-se mesmo em silêncio */
@@ -1337,6 +1400,7 @@ setTimeout(()=>{if(voz&&gravada())carregar(gravada(),def.ritmo)},4000);
 function doAparelho(t){
   if(!window.speechSynthesis)return;
   const f=new SpeechSynthesisUtterance(falado(t)), v=vozes(), q=v.find(x=>x.id===def.qualvoz)||v[0];
+  f.volume=Math.min(1,+def.volume/60);
   f.voice=q?.v||null;f.lang=q?.v.lang.replace("_","-")||"pt-PT";f.rate=+def.ritmo||1;
   speechSynthesis.cancel();speechSynthesis.speak(f);
 }
@@ -1477,7 +1541,7 @@ $("definicoes").onchange=e=>{
   velocidade();
   if(k==="predios"){if(def.predios)def.leve=false;guardar("definicoes",def);aplicarLeve()}
   if(k==="leve")aplicarLeve();
-  if((k==="qualvoz"||k==="ritmo")&&voz){exemplo();encherVozes()}
+  if((k==="qualvoz"||k==="ritmo"||k==="volume")&&voz){exemplo();encherVozes()}
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
@@ -1583,7 +1647,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v67", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v68", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

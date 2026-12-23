@@ -25,6 +25,16 @@ const abre=(v,k)=>{
 /* no rádio, o setup (1.5 ou mais) pede ao Android para baixar a música enquanto se fala */
 const baixar=sim=>{try{if(!window.AndroidVoz?.baixar)return false;window.AndroidVoz.baixar(sim);return true}catch(e){return false}};
 /* No iPhone, com o botão de silêncio ligado, só o tipo "playback" se ouve. Mas pode parar a música: usa-se só enquanto se fala, e a seguir larga-se o som para ela voltar. */
+/* Mais alto do que a gravação, com um limitador para não distorcer: 30 é o som original e 100 é mais de três vezes */
+let saida=null;
+function sair(volume){
+  if(!saida){
+    const g=ctx.createGain(), c=ctx.createDynamicsCompressor();
+    c.threshold.value=-8;c.knee.value=4;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;
+    g.connect(c);c.connect(ctx.destination);saida=g;
+  }
+  saida.gain.value=Math.max(.05,volume/30);return saida;
+}
 let solta=null;
 const largar=()=>{const f=solta;solta=null;f?.()};
 function pegar(silencio){
@@ -34,7 +44,7 @@ function pegar(silencio){
 }
 export function calarGravada(fica){if(!fica)largar();vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
-export async function dizerGravada(voz,ritmo,frases,espera,silencio){
+export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70){
   calarGravada(true);const eu=vez;acordar();if(!ctx)return false;
   const c=carregar(voz,ritmo);
   try{
@@ -45,7 +55,7 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio){
     /* baixa a música enquanto fala, onde o iPhone o permite */
     pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);
-    atocar=sons.map(b=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(ctx.destination);f.start(t);t+=b.duration;return f});
+    atocar=sons.map(b=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(sair(volume));f.start(t);t+=b.duration;return f});
     atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);largar()}};
     return true;
   }catch(e){return eu!==vez}

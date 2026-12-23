@@ -125,6 +125,13 @@ export function colar(rota,p,antes=null){
   return procura(-1,Infinity)||{fora:dist(pts[0],p),em:0,i:0,ponto:pts[0],rumo:0};
 }
 /* Quanto falta e qual é a próxima manobra, estando a "em" metros do início */
+/* o sítio e a direção a "em" metros do começo do percurso */
+export function sitioEm(rota,em){
+  const {cum,pts}=rota;let a=0,b=cum.length-1;
+  while(b-a>1){const m=a+b>>1;if(cum[m]<=em)a=m;else b=m}
+  const k=Math.max(0,Math.min(1,(em-cum[a])/((cum[b]-cum[a])||1)));
+  return {p:[pts[a][0]+(pts[b][0]-pts[a][0])*k,pts[a][1]+(pts[b][1]-pts[a][1])*k],rumo:rumo(pts[a],pts[b])};
+}
 export function progresso(rota,em){
   const {passos,total,duracao}=rota;
   let k=passos.findIndex(p=>p.em>em+3);
