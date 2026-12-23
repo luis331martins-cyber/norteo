@@ -387,7 +387,9 @@ if(mapa){
   });
   mapa.on("moveend",portasNoMapa);
   /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
-  setTimeout(()=>{const a=document.querySelector(".maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")},6000);
+  /* os créditos começam fechados no "i", com o OpenStreetMap à vista uns segundos */
+  const cred=document.querySelector(".maplibregl-ctrl-attrib"), fecha=()=>{if(!cred.classList.contains("maplibregl-compact-show"))return;cred.classList.remove("maplibregl-compact-show");cred.removeAttribute("open");olha.disconnect()}, olha=new MutationObserver(fecha);
+  if(cred){olha.observe(cred,{attributes:true,attributeFilter:["class"]});fecha();cred.parentElement.classList.add("inicio");setTimeout(()=>{olha.disconnect();cred.parentElement.classList.remove("inicio")},6000)}
   /* só contam as falhas do próprio mapa, não as do trânsito, das fotografias ou das letras */
   const BASE="openmaptiles", emFalta=new Map();
   const pedirTiras=()=>{if(!emFalta.size||!temMapa||!mapa.getSource(BASE))return;const l=[...emFalta.values()];emFalta.clear();mapa.refreshTiles(BASE,l)};
@@ -556,8 +558,8 @@ function camara(){
       padding:largo.matches?{top:h*.35,bottom:0,left:mini?0:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
-/* bússola: a agulha aponta sempre o norte */
-const agulha=()=>{$("agulha").style.transform=`rotate(${-mapa.getBearing()}deg)`};
+/* bússola: vive no velocímetro e aponta sempre o norte. O botão de cima só aparece a quem desligou a velocidade */
+const agulha=()=>{const t=`rotate(${Math.round(-mapa.getBearing()*2)/2||0}deg)`;if($("agulha").style.transform===t)return;$("agulha").style.transform=t;$("bussola").firstElementChild.style.transform=t};
 if(mapa){mapa.on("rotate",agulha);agulha()}
 $("bussola").onclick=()=>$("eu").click();
 /* ---------- fundo do mapa: desenho ou satélite ---------- */
@@ -635,7 +637,7 @@ const limiteDaLei=v=>emPortugal(eu.p)||emEspanha(eu.p)?limiteGeral(v,haCasas(),!
 const contaLimites=()=>{const d=new Date().toDateString(), c=ler("limitesHoje",null), n=c?.d===d?c.n:0;if(n>=400)return false;guardar("limitesHoje",{d,n:n+1});return true};
 let ultimoLim=null;
 function velocidade(){
-  $("vel").hidden=!def.vel||!eu||(!!destino&&!viagem);
+  $("bussola").hidden=!!def.vel;$("vel").hidden=!def.vel||!eu||(!!destino&&!viagem);
   if(!eu)return;
   const kmh=Math.round(eu.vel*3.6), carro=!viagem||modo==="car", naRota=viagem&&!viagem.fora&&viagem.em!=null&&rota.limites;
   let lim=null, estima=false;
@@ -652,7 +654,7 @@ function velocidade(){
     else{const q=limiteDaLei(aqui);if(q){lim=q;estima=true}}
   }
   const teu=+def.limite||0, demais=!!(lim&&!estima&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
-  $("kmh").textContent=kmh;$("vel").classList.toggle("demais",demais);
+  $("kmh").textContent=kmh;$("vel").classList.toggle("tres",kmh>99);$("vel").classList.toggle("demais",demais);
   /* o arco: com limite, três quartos são o limite; sem limite, vai até 160 */
   $("cheio").style.strokeDashoffset=100-100*Math.min(1,kmh/(max0(lim,teu)||160));$("cheio").style.opacity=kmh?1:0;
   $("vel").classList.toggle("comlimite",!!lim);$("limite").hidden=!lim;$("limite").textContent=lim||"";$("limite").classList.toggle("estima",estima);$("limite").setAttribute("aria-label",lim?`Limite ${estima?"provável ":""}${lim}`:"");
@@ -1688,7 +1690,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v70", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v71", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

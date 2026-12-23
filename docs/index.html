@@ -135,7 +135,7 @@ body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top
 
 /* Por cima do mapa: uma coluna de botões à direita, o velocímetro e o botão de marcar em baixo */
 #esq{position:absolute;z-index:1;left:calc(var(--l) + 10px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;gap:10px}
-#esq button{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:var(--fundo);color:var(--letra);box-shadow:0 6px 20px #00000038}
+#esq [hidden]{display:none!important}#esq button{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:var(--fundo);color:var(--letra);box-shadow:0 6px 20px #00000038}
 [data-tema=escuro] #esq button{box-shadow:0 6px 20px #00000059,inset 0 0 0 1px #ffffff2e}
 #lado{position:absolute;z-index:1;right:calc(var(--r) + 10px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;border-radius:26px;background:var(--fundo);box-shadow:0 6px 20px #00000038}
 #lado button{width:54px;height:56px;display:grid;place-items:center;border-radius:26px}
@@ -144,22 +144,25 @@ body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top
 #voz[aria-pressed=false]{color:var(--erro)}
 #reportar{position:absolute;z-index:1;right:calc(var(--r) + 10px);bottom:calc(var(--chao) + 14px);width:68px;height:68px;border-radius:26px;background:linear-gradient(140deg,var(--noite1),var(--noite2));color:var(--letra);display:grid;place-items:center;box-shadow:0 6px 20px #00000059}
 .destino:not(.emviagem) #reportar{display:none}
-#eu{position:absolute;z-index:1;left:50%;bottom:calc(var(--chao) + 48px);height:50px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border-radius:22px;font-weight:600;color:var(--letra);box-shadow:0 6px 20px #00000038}
+#eu{position:absolute;z-index:1;left:calc(50% + 30px);bottom:calc(var(--chao) + 48px);height:50px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:0 20px 0 16px;border-radius:22px;font-weight:600;color:var(--letra);box-shadow:0 6px 20px #00000038}
 #eu[aria-pressed=true],.destino:not(.emviagem) #eu{display:none}
 /* Velocímetro: o arco do símbolo da app. Enche com a velocidade; o amarelo acaba no limite da estrada, cujo sinal fica em baixo */
-#vel{--lado:118px;position:absolute;z-index:1;left:calc(var(--l) + 10px);bottom:calc(var(--chao) + 14px);width:var(--lado);height:var(--lado);border-radius:50%;display:grid;place-content:center;padding-bottom:calc(var(--lado)*.09);text-align:center;font-size:12px;line-height:1.1;color:var(--fraca);background:radial-gradient(circle at 35% 20%,var(--noite1),var(--noite2) 75%);box-shadow:0 6px 20px #00000059}
-#vel svg{position:absolute;inset:0;width:100%;height:100%}
-#vel strong{position:relative;display:block;font-size:calc(var(--lado)*.34);line-height:1;color:var(--letra);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-#vel.comlimite{padding-bottom:calc(var(--lado)*.25)}
+#vel{--lado:128px;--vfundo:#fff;--vdentro:#f4f6fb;--varo:#b9c3da;--vtrilho:#dde2ec;--vtraco:#7f8db0;--vnorte:#e5322d;position:absolute;z-index:1;left:calc(var(--l) + 10px);bottom:calc(var(--chao) + 14px);margin-bottom:calc(var(--lado)*.15);width:var(--lado);height:var(--lado);border-radius:50%;display:grid;place-content:center;padding:0;text-align:center;line-height:1.1;color:#5c6680;background:var(--vfundo);box-shadow:0 6px 20px #00000059}
+[data-tema=escuro] #vel{--vfundo:#0d101a;--vdentro:#161d30;--varo:#5b6b93;--vtrilho:#2d3549;--vtraco:#93a3c9;--vnorte:#ff4a40;color:#a9b4cf}
+#vel svg{position:absolute;inset:0;width:100%;height:100%}#agulha{transform-origin:50px 50px}
+#vel strong{position:relative;display:block;font-size:calc(var(--lado)*.31);line-height:1;color:#0b0f1a;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.045em}[data-tema=escuro] #vel strong{color:#fff}
+#vel.tres strong{font-size:calc(var(--lado)*.255)}#vel small{position:relative;font-size:calc(var(--lado)*.088)}
+#vel.comlimite{padding-bottom:calc(var(--lado)*.13)}
 #cheio{transition:stroke-dashoffset .5s linear}
-.volume{display:flex;flex:1 1 220px;align-items:center;gap:12px;color:var(--fraca)}.volume svg{flex:none}.volume input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--cor)}
-#limite{position:absolute;left:50%;bottom:calc(var(--lado)*-.03);transform:translateX(-50%);width:calc(var(--lado)*.41);height:calc(var(--lado)*.41);border-radius:50%;border:calc(var(--lado)*.05) solid #e5322d;background:#fff;color:#111;display:grid;place-items:center;font-size:calc(var(--lado)*.165);font-weight:800;letter-spacing:-.03em;box-shadow:0 2px 6px #0006}
+/* o sinal do limite encaixa na abertura do arco */
+#limite{position:absolute;left:50%;bottom:calc(var(--lado)*-.15);transform:translateX(-50%);box-sizing:border-box;width:calc(var(--lado)*.42);height:calc(var(--lado)*.42);border-radius:50%;border:calc(var(--lado)*.046) solid #e5322d;background:#fff;color:#111;display:grid;place-items:center;font-size:calc(var(--lado)*.172);font-weight:800;letter-spacing:-.045em;box-shadow:0 0 0 calc(var(--lado)*.03) var(--vfundo)}
 #limite.estima{border-color:#8e8e96}
-#vel.demais{background:radial-gradient(circle at 35% 20%,#ff5548,#b8000f 78%);color:#fff}#vel.demais #cheio{stroke:#fff}#vel.demais strong{color:#fff}
+/* acima do limite: o miolo fica vermelho e o arco mantém as cores */
+#vel.demais,[data-tema=escuro] #vel.demais{--vdentro:#d91f26;--varo:#ffffff80;--vtraco:#ffffffb0;--vnorte:#fff;color:#fff}#vel.demais strong{color:#fff}
 #vel.demais::before{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid #ff3b30;animation:onda 1.2s ease-out infinite;pointer-events:none}
 @keyframes onda{to{transform:scale(1.3);opacity:0}}
 .grande #manobra strong{font-size:46px}.grande #manobra span{font-size:28px}.grande #manobra b{width:84px;height:84px;border-radius:22px}
-.grande #viagem strong{font-size:40px}.grande #viagem span{font-size:20px}.grande #vel{--lado:150px;font-size:15px}
+.grande #viagem strong{font-size:40px}.grande #viagem span{font-size:20px}.grande #vel{--lado:156px}
 .ponto{width:44px;height:44px;filter:drop-shadow(0 1px 3px #0007);pointer-events:none}
 .ponto svg,.ponto canvas{display:block;width:100%;height:100%}
 .ponto.tres,.grande .ponto.tres{width:var(--tam,112px);height:var(--tam,112px);filter:none}
@@ -169,7 +172,7 @@ body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top
 #aviso{pointer-events:none;position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);width:max-content;max-width:calc(100% - 40px);padding:12px 18px;font-size:16px}
 .emviagem #aviso{top:calc(var(--manobra,0px) + 14px);max-width:calc(100% - 150px)}
 .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{bottom:var(--chao)}
-.maplibregl-ctrl-attrib{color:#333;max-width:calc(100vw - 252px);font-size:10px;line-height:14px}.maplibregl-ctrl-bottom-left{left:130px}.grande .maplibregl-ctrl-bottom-left{left:162px}.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - 286px)}
+.maplibregl-ctrl-attrib{color:#333;max-width:calc(100vw - 264px);font-size:10px;line-height:14px}.maplibregl-ctrl-bottom-left{left:142px}.grande .maplibregl-ctrl-bottom-left{left:170px}.maplibregl-ctrl-bottom-left.inicio::after{content:"© OpenStreetMap";float:left;margin:0 0 14px 6px;padding:1px 6px;border-radius:9px;background:#fffc;color:#333;font:11px/16px system-ui}.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - 294px)}
 
 /* Janelas e Definições (listas do iPhone) */
 dialog{border:0;color:var(--letra);padding:20px;width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto}
@@ -267,7 +270,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #definicoes{margin:auto;height:auto;max-height:calc(100% - 24px);border-radius:34px}
 }
 /* Ecrãs baixos: os botões da direita ficam em linha, para caberem todos */
-@media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#vel{--lado:104px}.grande #vel{--lado:124px}}
+@media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#vel{--lado:112px}.grande #vel{--lado:128px}}
 /* Rádios muito largos e baixos: tudo numa coluna estreita à esquerda (em cima as definições e a bússola, em baixo o cartão, que sobe ao escrever por causa do teclado), a velocidade em baixo ao lado do cartão
    e o mapa livre no resto. O "Ir" fica sempre à vista. */
 @media (min-width:640px) and (orientation:landscape) and (max-height:420px){
@@ -278,7 +281,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #atalhos button{flex:0 0 calc((100% - 12px)/3);justify-content:center;gap:5px;min-height:48px;padding:0 4px;border-radius:16px;font-size:14px;white-space:nowrap}#atalhos svg{flex:none;width:22px;height:22px}
   #instalar{min-height:36px;margin:4px 0 -6px}#lista{max-height:calc(100vh - var(--t) - var(--b) - 158px)}
   body.emviagem{--fila:98px}
-  #vel,.grande #vel{--lado:100px;left:calc(var(--ao-lado) - 2px);bottom:calc(var(--b) + 12px);font-size:12px}
+  #vel,.grande #vel{--lado:112px;left:calc(var(--ao-lado) - 2px);bottom:calc(var(--b) + 10px)}
   #esq,.emviagem #esq{top:auto;left:calc(var(--l) + 12px);bottom:calc(var(--b) + var(--fila));gap:12px}#esq button{width:56px;height:56px}
   body:not(.emviagem) #esq{top:calc(var(--t) + 12px);bottom:auto}
   body:not(.pesquisa) #topo{top:auto;bottom:calc(var(--b) + 12px)}
@@ -304,7 +307,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #cerro{grid-column:1/3;margin:0;text-align:left;padding-left:8px;font-size:14px}#cesqueci{grid-column:3;min-height:36px;font-size:13px;line-height:1.15}
   #aviso,.emviagem #aviso{top:calc(var(--t) + 14px);left:var(--ao-lado);max-width:calc(100vw - var(--col) - 180px)}
   body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top:calc(var(--t) + 176px)}
-  .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) + 96px)}
+  .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) + 112px)}
   .maplibregl-ctrl-attrib,.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--col) - 240px)}
 }
 /* pesquisa encolhida: no telemóvel fica à direita, por cima do botão dos avisos; ao largo fica no canto de baixo, ao lado da velocidade */
@@ -316,10 +319,10 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
   body.mini:not(.pesquisa):not(.destino):not(.emviagem) #topo{right:auto;left:calc(var(--l) + 12px);bottom:calc(var(--b) + 12px)}
   body.mini:not(.pesquisa):not(.destino):not(.emviagem) #esq{left:calc(var(--l) + 12px)}
   body.mini:not(.pesquisa):not(.destino):not(.emviagem) #vel{left:calc(var(--l) + 92px)}
-  body.mini:not(.pesquisa):not(.destino):not(.emviagem) .maplibregl-ctrl-bottom-left{left:calc(var(--l) + 212px)}
+  body.mini:not(.pesquisa):not(.destino):not(.emviagem) .maplibregl-ctrl-bottom-left{left:calc(var(--l) + 226px)}
   body.mini:not(.pesquisa):not(.destino):not(.emviagem) #eu{left:50%}
 }
-@media (max-width:374px){#vel{--lado:100px}.maplibregl-ctrl-bottom-left{left:112px}#lado button{height:50px}}
+@media (max-width:374px){#vel{--lado:108px}.maplibregl-ctrl-bottom-left{left:122px}#lado button{height:50px}}
 </style>
 </head>
 <body>
@@ -351,7 +354,7 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
 <div id="balao" role="status" hidden><span><strong>Há uma versão nova</strong><small id="btexto">Demora só uns segundos.</small></span><div><button id="novidade" type="button">Atualizar</button><button id="bdepois" type="button">Agora não</button></div></div>
 <div id="esq">
 <button id="abredef" aria-label="Definições"><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="3" y1="19" x2="20" y2="5"><stop stop-color="#35e07a"/><stop offset=".5" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient><linearGradient id="rl" gradientUnits="userSpaceOnUse" x1="10.4" y1="13.3" x2="13.6" y2="10.7"><stop stop-color="#35e07a"/><stop offset=".5" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient><path d="M12.00 16.60L12.00 20.40M8.02 9.70L4.73 7.80M15.98 9.70L19.27 7.80" stroke="url(#rg)" stroke-width="1.7" fill="none"/><path d="M11.00 1.75L11.23 0.33L12.77 0.33L13.00 1.75L14.22 1.94L14.87 0.66L16.34 1.14L16.12 2.56L17.22 3.12L18.24 2.10L19.49 3.01L18.84 4.30L19.70 5.16L20.99 4.51L21.90 5.76L20.88 6.78L21.44 7.88L22.86 7.66L23.34 9.13L22.06 9.78L22.25 11.00L23.67 11.23L23.67 12.77L22.25 13.00L22.06 14.22L23.34 14.87L22.86 16.34L21.44 16.12L20.88 17.22L21.90 18.24L20.99 19.49L19.70 18.84L18.84 19.70L19.49 20.99L18.24 21.90L17.22 20.88L16.12 21.44L16.34 22.86L14.87 23.34L14.22 22.06L13.00 22.25L12.77 23.67L11.23 23.67L11.00 22.25L9.78 22.06L9.13 23.34L7.66 22.86L7.88 21.44L6.78 20.88L5.76 21.90L4.51 20.99L5.16 19.70L4.30 18.84L3.01 19.49L2.10 18.24L3.12 17.22L2.56 16.12L1.14 16.34L0.66 14.87L1.94 14.22L1.75 13.00L0.33 12.77L0.33 11.23L1.75 11.00L1.94 9.78L0.66 9.13L1.14 7.66L2.56 7.88L3.12 6.78L2.10 5.76L3.01 4.51L4.30 5.16L5.16 4.30L4.51 3.01L5.76 2.10L6.78 3.12L7.88 2.56L7.66 1.14L9.13 0.66L9.78 1.94ZM4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z" fill="url(#rg)" fill-rule="evenodd"/><path d="M11.21 7.16L11.35 6.14L12.65 6.14L12.79 7.16L13.73 7.42L14.37 6.60L15.49 7.25L15.10 8.21L15.79 8.90L16.75 8.51L17.40 9.63L16.58 10.27L16.84 11.21L17.86 11.35L17.86 12.65L16.84 12.79L16.58 13.73L17.40 14.37L16.75 15.49L15.79 15.10L15.10 15.79L15.49 16.75L14.37 17.40L13.73 16.58L12.79 16.84L12.65 17.86L11.35 17.86L11.21 16.84L10.27 16.58L9.63 17.40L8.51 16.75L8.90 15.79L8.21 15.10L7.25 15.49L6.60 14.37L7.42 13.73L7.16 12.79L6.14 12.65L6.14 11.35L7.16 11.21L7.42 10.27L6.60 9.63L7.25 8.51L8.21 8.90L8.90 8.21L8.51 7.25L9.63 6.60L10.27 7.42ZM8.7 12a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0Z" fill="currentColor" fill-rule="evenodd"/><circle cx="12" cy="12" r="2.1" fill="url(#rl)"/></svg></button>
-<button id="bussola" aria-label="Bússola. Tocar centra o mapa em ti"><svg id="agulha" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><text x="25" y="13" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">N</text><path d="M25 15l7 14h-14Z" fill="#e5322d"/><path d="M25 43l7-14h-14Z" fill="var(--fraca)"/></svg></button>
+<button id="bussola" hidden aria-label="Bússola. Tocar centra o mapa em ti"><svg class="agulha" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><text x="25" y="13" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">N</text><path d="M25 15l7 14h-14Z" fill="#e5322d"/><path d="M25 43l7-14h-14Z" fill="var(--fraca)"/></svg></button>
 </div>
 <div id="lado">
 <button id="musica" aria-label="Música"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9.500 16V8.500l6-1.300v7.300"/><circle cx="8" cy="16" r="1.500" fill="currentColor"/><circle cx="14" cy="14.700" r="1.500" fill="currentColor"/></svg></button>
@@ -377,7 +380,7 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
   <ol id="passos" hidden></ol>
 </section>
 <div id="manobra" class="cartao" hidden aria-live="polite"><b id="mseta"></b><div><strong id="mdist"></strong><span id="mtexto"></span></div></div>
-<div id="vel" class="cartao" hidden><svg viewBox="0 0 100 100" fill="none" stroke-width="7" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="12" y1="80" x2="88" y2="80"><stop offset="0" stop-color="#35e07a"/><stop offset=".55" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs><path d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="var(--trilho)" pathLength="100"/><path id="cheio" d="M22.400 77.600A39 39 0 1 1 77.600 77.600" stroke="url(#arco)" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/></svg><strong id="kmh">0</strong>km/h<span id="limite" role="img" hidden></span></div>
+<div id="vel" class="cartao" hidden><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="arco" gradientUnits="userSpaceOnUse" x1="12" y1="80" x2="80" y2="16"><stop offset="0" stop-color="#35e07a"/><stop offset=".5" stop-color="#ffd23d"/><stop offset="1" stop-color="#ff3b3b"/></linearGradient></defs><path d="M18.2 81.8A45 45 0 1 1 81.8 81.8" stroke="var(--vtrilho)" stroke-width="6"/><path id="cheio" d="M18.2 81.8A45 45 0 1 1 81.8 81.8" stroke="url(#arco)" stroke-width="6" pathLength="100" stroke-dasharray="100 200" stroke-dashoffset="100"/><path d="M19.3 80.7L17.0 83.0M7.4 58.5L4.3 59.1M9.9 33.4L6.9 32.2M25.9 13.9L24.1 11.3M50.0 6.6L50.0 3.4M74.1 13.9L75.9 11.3M90.1 33.4L93.1 32.2M92.6 58.5L95.7 59.1M80.7 80.7L83.0 83.0" stroke="#0b0f1a66" stroke-width="1.3"/><circle cx="50" cy="50" r="40.3" stroke="var(--varo)" fill="var(--vdentro)"/><g id="agulha"><path d="M59.7 13.7L60.1 12.3M68.8 17.4L69.5 16.2M82.6 31.2L83.8 30.5M86.3 40.3L87.7 39.9M86.3 59.7L87.7 60.1M82.6 68.8L83.8 69.5M68.8 82.6L69.5 83.8M59.7 86.3L60.1 87.7M40.3 86.3L39.9 87.7M31.2 82.6L30.5 83.8M17.4 68.8L16.2 69.5M13.7 59.7L12.3 60.1M13.7 40.3L12.3 39.9M17.4 31.2L16.2 30.5M31.2 17.4L30.5 16.2M40.3 13.7L39.9 12.3" stroke="var(--vtraco)" stroke-width=".9"/><path d="M75.6 24.4L77.6 22.4M86.2 50.0L89.0 50.0M75.6 75.6L77.6 77.6M50.0 86.2L50.0 89.0M24.4 75.6L22.4 77.6M13.8 50.0L11.0 50.0M24.4 24.4L22.4 22.4" stroke="var(--vtraco)" stroke-width="1.5"/><text x="50" y="17.4" text-anchor="middle" font-size="9" font-weight="800" fill="var(--vnorte)">N</text></g></svg><strong id="kmh">0</strong><small>km/h</small><span id="limite" role="img" hidden></span></div>
 <div id="viagem" class="cartao" hidden><div><strong id="vtempo"></strong><span id="vresto"></span></div><button id="parar">Terminar</button></div>
 <dialog id="comoinstalar" class="cartao" aria-labelledby="ititulo">
   <h1 id="ititulo">Instalar o Norteo</h1><ol id="ipassos"></ol>
