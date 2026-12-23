@@ -423,7 +423,7 @@ const pontoEu=mapa&&new maplibregl.Marker({element:el("div",null,"ponto"),subpix
 let m3d=null, pedido3d=null, sem3d=false;
 const abrir3d=()=>pedido3d||=import("./bonecos3d.js").then(m=>{m3d=m}).catch(()=>{sem3d=true});
 const corBoneco=()=>(CORES[def.corBoneco]||CORES.azul)[1];
-let virado=0, tentar3d=0;
+let virado=0, tentar3d=0;const vistasEu=new Map();
 function pintarSeta(){const e=pontoEu.getElement();e.classList.remove("tres");e.innerHTML=BONECOS.seta[1](corBoneco());pontoEu.setRotationAlignment("map").setPitchAlignment("map").setRotation(virado)}
 function pintarEu(){
   if(!mapa||!eu)return;
@@ -436,11 +436,17 @@ function pintarEu(){
   if(!m3d){abrir3d().then(pintarEu);return}
   /* sem rede na primeira vez, fica a seta plana e tenta outra vez mais tarde */
   if(!m3d.pronto(tipo)){if(!e.dataset.k)pintarSeta();if(Date.now()>tentar3d){tentar3d=Date.now()+15000;m3d.carregar(tipo).then(()=>{tentar3d=0;pintarEu()}).catch(()=>{})}return}
-  const passo=LEVE()?6:2, graus=Math.round((viradoAgora()-mapa.getBearing())/passo)*passo, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
+  const passo=LEVE()?4:2, graus=Math.round((viradoAgora()-mapa.getBearing())/passo)*passo, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
   if(e.dataset.k===k)return;
-  let t=e.firstElementChild;
-  if(t?.tagName!=="CANVAS"){t=el("canvas");t.width=t.height=Math.min(420,Math.round(168*nitidez()));e.replaceChildren(t);e.classList.add("tres");pontoEu.setRotationAlignment("viewport").setPitchAlignment("viewport").setRotation(0)}
-  try{m3d.desenhar3d(t,tipo,corBoneco(),graus,inclina);e.dataset.k=k}catch(x){sem3d=true;e.dataset.k="";pintarEu()}
+  /* cada posição do carro só se desenha uma vez: depois troca-se a imagem, para as curvas não pesarem */
+  const n=Math.min(420,Math.round(168*nitidez())), kk=k+"/"+n;let t=vistasEu.get(kk);
+  if(!t){
+    t=el("canvas");t.width=t.height=n;
+    try{m3d.desenhar3d(t,tipo,corBoneco(),graus,inclina)}catch(x){sem3d=true;e.dataset.k="";return pintarEu()}
+    vistasEu.set(kk,t);if(vistasEu.size>100)vistasEu.delete(vistasEu.keys().next().value);
+  }
+  if(!e.classList.contains("tres")||e.firstElementChild?.tagName!=="CANVAS"){e.classList.add("tres");pontoEu.setRotationAlignment("viewport").setPitchAlignment("viewport").setRotation(0)}
+  e.replaceChildren(t);e.dataset.k=k;
 }
 const pontoFim=mapa&&new maplibregl.Marker({color:"#d93025",draggable:true});
 const desenhar=()=>{mapa?.getSource("rota")?.setData(geo());pintarBaloes()};
@@ -466,59 +472,87 @@ function porCentrar(v){centrar=v;$("eu").setAttribute("aria-pressed",v);if(v)cam
 const INCLINA=()=>LEVE()?42:60, PERTO=17;
 let perto0=PERTO; // sem destino, respeita-se a distância que escolheste com os dedos
 mapa?.on("zoomend",e=>{if(e.originalEvent)perto0=Math.max(16.3,Math.min(mapa.getZoom(),18.5))});
-/* parado, o GPS treme um metro ou dois: não vale a pena redesenhar o mapa por isso */
-/* O carro desliza de uma posição do GPS para a outra, ao mesmo tempo que o mapa, em vez de saltar.
-   O alvo é onde ele vai estar quando chegar a posição seguinte (pela velocidade, ao longo do percurso), para não andar atrasado. */
-let mostra=null, alvo=null, curso=null, ritmo=1, chegou=0;
-const viradoAgora=()=>mostra?mostra.r:virado, volta=(a,b)=>((b-a+540)%360+360)%360-180;
-const falta=()=>curso?Math.max(500,curso.t0+curso.d-performance.now()):900;
-function porCarro(){pontoEu.setLngLat(mostra.p);pintarEu()}
-function proximoAlvo(s){
-  const anda=eu.vel>1?Math.min(eu.vel*s,60):0;
-  if(viagem?.ponto&&viagem.em!=null){
-    let em=Math.min(rota.total??1e9,viagem.em+anda);
-    if(alvo?.rota===rota&&alvo.em>em&&alvo.em-em<8)em=alvo.em; // a travar, não anda para trás
-    const q=sitioEm(rota,em);return {p:q.p,r:anda||eu.vel>1?q.rumo:mostra?.r??q.rumo,em,rota};
-  }
-  if(!anda&&mostra&&dist(mostra.p,eu.p)<4)return {p:mostra.p,r:virado}; // parado, o GPS treme: o carro não
-  if(!anda||eu.rumo==null)return {p:eu.p,r:virado};
-  const g=Math.PI/180, m=anda/111320;
-  return {p:[eu.p[0]+m*Math.sin(eu.rumo*g)/Math.cos(eu.p[1]*g),eu.p[1]+m*Math.cos(eu.rumo*g)],r:virado};
+/* O carro anda sozinho entre as posições do GPS, que só chegam uma vez por segundo: com a velocidade, a aceleração e a rotação
+   que leva e, em viagem, por cima da linha do percurso, para fazer as curvas pela estrada. Quando chega a posição seguinte,
+   a diferença desfaz-se aos poucos, em vez de dar um salto. O mapa vai preso ao carro, no mesmo quadro. */
+let mostra=null, mov=null, aAndar=false, quadroT=0, camera=null;
+const viradoAgora=()=>mostra?mostra.r:virado, volta=(a,b)=>((b-a+540)%360+360)%360-180, G=Math.PI/180;
+const mais=(p,m,r)=>[p[0]+m*Math.sin(r*G)/(111320*Math.cos(p[1]*G)),p[1]+m*Math.cos(r*G)/111320];
+const segue=()=>centrar&&!!eu&&(!!viagem||!destino);
+/* a direção vê-se de um pouco atrás até um pouco à frente: nas curvas, o carro vira aos poucos */
+function noPercurso(r,em){
+  const fim=r.cum.at(-1), a=sitioEm(r,Math.max(0,em-5)), b=sitioEm(r,Math.min(fim,em+9));
+  return {p:sitioEm(r,em).p,r:dist(a.p,b.p)>1?rumo(a.p,b.p):sitioEm(r,em).rumo};
 }
-function moverCarro(){
-  const agora=performance.now(), dt=(agora-chegou)/1000;
-  if(chegou&&dt>.15&&dt<4)ritmo+=(dt-ritmo)*.3;chegou=agora;
-  const s=Math.max(.3,Math.min(2.5,ritmo*1.15));alvo=proximoAlvo(s);
-  if(!mostra||document.hidden||dist(mostra.p,alvo.p)>150){curso=null;mostra={p:alvo.p,r:alvo.r};return porCarro()}
-  if(dist(mostra.p,alvo.p)<.05&&Math.abs(volta(mostra.r,alvo.r))<.5){curso=null;return pintarEu()}
-  const parado=!curso;curso={de:mostra.p,rd:mostra.r,t0:agora,d:s*1000,colado:false};if(parado)requestAnimationFrame(quadroCarro);
+function previsto(t){
+  const s=Math.max(0,Math.min(2.6,(t-mov.t0)/1000)), pára=mov.a<0?-mov.v/mov.a:1e9, u=Math.min(s,pára), d=mov.v*u+.5*mov.a*u*u;
+  if(mov.rota)return {em:Math.min(mov.rota.cum.at(-1),mov.em+d)};
+  return {p:mais(mov.p,d,mov.r+mov.w*u/2),r:mov.r+mov.w*u};
 }
-/* quando o mapa segue o carro, o carro fica preso ao centro do mapa: nem um ponto de diferença entre os dois */
-const colado=()=>curso?.colado&&centrar&&mapa.isEasing();
-function deslizar(p){const k=Math.min(1,(performance.now()-curso.t0)/curso.d);mostra={p:p||[0,1].map(i=>curso.de[i]+(alvo.p[i]-curso.de[i])*k),r:curso.rd+volta(curso.rd,alvo.r)*k};porCarro();return k}
-function quadroCarro(){
-  if(!curso)return;
-  if(!colado()&&deslizar()>=1){curso=null;return}
+/* onde está o carro neste instante */
+function passoCarro(t){
+  if(t-quadroT<2)return;
+  const dt=Math.min(.25,(t-quadroT)/1000), q=previsto(t), k=Math.exp(-(t-mov.t0)/420);let p,r;quadroT=t;
+  if(mov.rota){
+    let em=q.em+mov.falta*k;if(em<mov.ult&&mov.ult-em<12)em=mov.ult;
+    mov.ult=em;const z=noPercurso(mov.rota,em);p=z.p;r=mov.v>.5?z.r:mostra.r;
+  }else{p=q.p;r=q.r}
+  p=[p[0]+mov.erro[0]*k,p[1]+mov.erro[1]*k];
+  mostra={p,r:(mostra.r+volta(mostra.r,r)*(1-Math.exp(-dt/.18))+360)%360};
+  mov.vivo=t-mov.t0<2600&&(mov.v>.3||t-mov.t0<1800||Math.abs(volta(mostra.r,r))>.5);
+}
+function quadroCarro(t){
+  if(!mov||!mov.vivo){aAndar=false;return}
+  /* enquanto o mapa segue o carro, é o próprio mapa que pede cada passo, para irem no mesmo quadro */
+  if(!(segue()&&mapa.isEasing())){passoCarro(performance.now());pontoEu.setLngLat(mostra.p);pintarEu()}
   requestAnimationFrame(quadroCarro);
 }
-mapa?.on("move",()=>{if(colado())deslizar(mapa.getCenter().toArray())});
-function irPara(o){
-  if(!mapa.isMoving()&&!(eu?.vel>1)){
-    const q=mapa.getPadding(), r=Math.abs((mapa.getBearing()-o.bearing+540)%360-180);
-    if(dist(mapa.getCenter().toArray(),o.center)<2.5&&r<2&&Math.abs(mapa.getZoom()-o.zoom)<.02&&Math.abs(mapa.getPitch()-o.pitch)<.5&&["top","bottom","left","right"].every(k=>Math.abs((q[k]||0)-o.padding[k])<2))return;
+function moverCarro(atraso){
+  const t=performance.now(), v=eu.vel>1?eu.vel:0, antes=mov, dt=antes?(t-antes.chegou)/1000:0, novo={chegou:t,t0:t-atraso*1000,v,a:0,w:0,falta:0,erro:[0,0],vivo:true,r:virado};
+  if(antes&&dt>.25&&dt<3.5&&v){
+    novo.a=Math.max(-5,Math.min(3.5,(v-antes.v)/dt))*.8;
+    if(v>2&&antes.v>1)novo.w=Math.max(-45,Math.min(45,volta(antes.r,virado)/dt))*.6;
   }
-  if(curso)curso.colado=dist(mapa.getCenter().toArray(),mostra.p)<1.5;
-  mapa.easeTo(o);
+  if(viagem?.ponto&&viagem.em!=null&&rota.cum){novo.rota=rota;novo.em=viagem.em}
+  else novo.p=!v&&mostra&&dist(mostra.p,eu.p)<4?mostra.p:eu.p; // parado, o GPS treme: o carro não
+  mov=novo;
+  const q=previsto(t), z=novo.rota?noPercurso(novo.rota,q.em):q;
+  if(!mostra||document.hidden||dist(mostra.p,z.p)>150){mostra={p:z.p,r:z.r};novo.ult=q.em;quadroT=t}
+  else if(novo.rota&&antes?.rota===rota){novo.falta=antes.ult-q.em;novo.ult=antes.ult}
+  else{novo.erro=[mostra.p[0]-z.p[0],mostra.p[1]-z.p[1]];novo.ult=q.em??0}
+  if(!aAndar){aAndar=true;quadroT=t;requestAnimationFrame(quadroCarro)}
+}
+/* em cada quadro da animação do mapa: o centro é o carro, e o mapa roda atrás dele com um pouco de folga */
+if(mapa)mapa.transformCameraUpdate=()=>{
+  if(!camera||!mostra||!mov||!segue()||!mapa.isEasing())return {};
+  const t=performance.now(), dt=Math.min(.25,(t-camera.t)/1000);camera.t=t;passoCarro(t);
+  const k=Math.max(0,1-(t-camera.t0)/700), f=k*k*(3-2*k);
+  camera.r+=volta(camera.r,mostra.r)*(1-Math.exp(-dt/.45));
+  const c=[mostra.p[0]+camera.fora[0]*f,mostra.p[1]+camera.fora[1]*f];
+  return c.every(isFinite)&&isFinite(camera.r)?{center:new maplibregl.LngLat(...c),bearing:camera.r}:{};
+};
+mapa?.on("move",()=>{if(camera&&mostra&&segue()&&mapa.isEasing()){pontoEu.setLngLat(mostra.p);pintarEu();agulha()}});
+/* parado, o GPS treme um metro ou dois: não vale a pena redesenhar o mapa por isso */
+function irPara(o){
+  const c=mapa.getCenter().toArray(), p=mostra?.p||eu.p;
+  if(!mapa.isMoving()&&!mov?.v){
+    const q=mapa.getPadding();
+    if(dist(c,p)<.5&&Math.abs(volta(mapa.getBearing(),viradoAgora()))<2&&Math.abs(mapa.getZoom()-o.zoom)<.02&&Math.abs(mapa.getPitch()-o.pitch)<.5&&["top","bottom","left","right"].every(k=>Math.abs((q[k]||0)-o.padding[k])<2))return;
+  }
+  const t=performance.now();
+  /* a voltar ao carro (ou no começo), o mapa vai até ele em vez de saltar */
+  if(!camera||t-camera.t>400||!mapa.isEasing())camera={t,t0:t,r:mapa.getBearing(),fora:[c[0]-p[0],c[1]-p[1]]};
+  mapa.easeTo({...o,center:p,bearing:viradoAgora(),duration:3000,easing:x=>Math.min(1,x*3000/700)});
 }
 function camara(){
   if(!mapa||!eu||!centrar)return;
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
-    irPara({center:alvo?.p||viagem.ponto||eu.p,bearing:alvo?.r??viagem.rumo,zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)},duration:falta(),easing:x=>x});
+    irPara({zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)}});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
     const h=mapa.getContainer().clientHeight, baixo=document.body.classList.contains("pesquisa")||mini?0:$("topo").offsetHeight;
-    irPara({center:alvo?.p||eu.p,zoom:perto0,bearing:virado,pitch:INCLINA(),duration:falta(),easing:x=>x,
+    irPara({zoom:perto0,pitch:INCLINA(),
       padding:largo.matches?{top:h*.35,bottom:0,left:mini?0:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
@@ -547,7 +581,7 @@ function ligarGps(){
   gps=navigator.geolocation.watchPosition(posicao,e=>{
     if(e.code===1){eu=null;aviso("Sem acesso à localização. Autoriza-a nas Definições do telemóvel para veres o percurso.",9000);if(destino&&!rota)resumo("Sem a tua localização não dá para calcular o percurso. Autoriza-a, ou abre noutra app.",true,true)}
     else if(!eu)aviso("Ainda sem sinal de GPS.");
-  },{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
 let antes=null;
 function posicao({coords:c0,timestamp:quando}){
@@ -566,7 +600,8 @@ function posicao({coords:c0,timestamp:quando}){
   }
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
-  if(mapa)moverCarro();
+  /* quanto tempo a posição demorou a chegar, se o relógio do aparelho o souber dizer */
+  const velha=quando?(Date.now()-quando)/1000:0;if(mapa)moverCarro(velha>0&&velha<1.5?velha:.1);
   velocidade();avisarMeus();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
@@ -589,11 +624,11 @@ function haCasas(){
 let via=null;
 function viaDoMapa(){
   if(!mapa?.getLayer("rota"))return null;
-  if(via&&Date.now()-via.t<900)return via.v;
+  if(via&&Date.now()-via.t<(LEVE()?2500:900)&&Math.abs(volta(via.r??0,eu.rumo??0))<25)return via.v;
   const s=mapa.project(eu.p), h=mapa.getContainer();
   if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight||mapa.getZoom()<14)return null;
   const v=mapa.queryRenderedFeatures([[s.x-40,s.y-40],[s.x+40,s.y+40]]).filter(f=>f.sourceLayer==="transportation"&&!/path|rail|transit|ferry|pier|track/.test(f.properties.class)).flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.type==="MultiLineString"?f.geometry.coordinates:[]).map(pts=>({pts,classe:f.properties.class,sub:f.properties.subclass,ramo:+f.properties.ramp===1})));
-  via={t:Date.now(),v:viaAqui(v,eu.p,eu.rumo)||viaAqui(v,eu.p,null)};return via.v;
+  via={t:Date.now(),r:eu.rumo,v:viaAqui(v,eu.p,eu.rumo)||viaAqui(v,eu.p,null)};return via.v;
 }
 const limiteDaLei=v=>emPortugal(eu.p)||emEspanha(eu.p)?limiteGeral(v,haCasas(),!emPortugal(eu.p)):null;
 /* no máximo 400 perguntas por dia ao TomTom, para não gastar as que são dadas de graça */
@@ -1653,7 +1688,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v69", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v70", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
