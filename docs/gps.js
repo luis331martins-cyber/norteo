@@ -76,10 +76,14 @@ vestir();
 const largo=matchMedia("(min-width:640px) and (orientation:landscape)");
 const ultimo=ler("onde",null);
 let mapa=null;
+/* Modo leve, para rádios e aparelhos fracos: sem prédios em 3D, menos nitidez e menos inclinação (não desenha até ao horizonte).
+   No rádio liga-se sozinho, até se escolher outra coisa nas definições. */
+const LEVE=()=>def.leve??!!window.AndroidVoz, nitidez=()=>LEVE()?Math.min(devicePixelRatio||1,1.25):devicePixelRatio||1;
 /* já há mapa à vista; próxima tentativa; quantas já falharam */
 let temMapa=false, tMapa=0, falhas=0;
 try{
   mapa=new maplibregl.Map({container:"mapa",style:{version:8,sources:{},layers:[]},center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,maxPitch:70,
+    fadeDuration:LEVE()?0:300,pixelRatio:nitidez(),
     locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
 }catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
 
@@ -180,7 +184,7 @@ function desenharPortas(){
 function casasEmFalta(){
   const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source, feitas=[];
   if(!mapa.getLayer("rota-borda"))return;
-  if(def.predios&&!eSat()&&fonte&&comOSM&&portasFeitas){
+  if(def.predios&&!LEVE()&&!eSat()&&fonte&&comOSM&&portasFeitas){
     const K=111320, k=Math.cos(portasFeitas[1]*Math.PI/180)*K, xy=p=>[(p[0]-portasFeitas[0])*k,(p[1]-portasFeitas[1])*K], L=20, cel=(x,y)=>Math.floor(x/L)+","+Math.floor(y/L);
     const caixas=new Map(), portas=new Map(), todas=[];
     for(const f of mapa.querySourceFeatures(fonte,{sourceLayer:"building"}))for(const pol of f.geometry.type==="MultiPolygon"?f.geometry.coordinates:f.geometry.type==="Polygon"?[f.geometry.coordinates]:[]){
@@ -292,7 +296,7 @@ function predios(){
   for(const id of ["marcos","predios-telhado","predios","predios-sombra","building-3d"])if(mapa.getLayer(id))mapa.removeLayer(id);
   if(mapa.getLayer("building")){mapa.setLayerZoomRange("building",13,24);mapa.moveLayer("building","rota-borda")} // a planta, por baixo do volume
   const fonte=mapa.getStyle().layers.find(c=>c["source-layer"]==="building")?.source;
-  if(!def.predios||!fonte||eSat())return;
+  if(!def.predios||LEVE()||!fonte||eSat())return;
   /* cores calmas; as casas ficam baixas, para não tapar as ruas, e as torres e os monumentos sobressaem */
   const n=noite(), ESCALA=v=>["interpolate",["linear"],v,0,0,5,2.5,20,11,40,28,80,62,200,155], alto=ESCALA(["max",["coalesce",["get","render_height"],6],5]), pe=ESCALA(["coalesce",["get","render_min_height"],0]);
   const cresce=v=>["interpolate",["linear"],["zoom"],14,0,15.2,v], comum={source:fonte,"source-layer":"building",filter:["all",["!",["has","hide_3d"]],["!",["in",["floor",["/",["coalesce",["id"],0],10]],["literal",marcos?.fora||[]]]]]};
@@ -377,10 +381,10 @@ function pintarEu(){
   if(!m3d){abrir3d().then(pintarEu);return}
   /* sem rede na primeira vez, fica a seta plana e tenta outra vez mais tarde */
   if(!m3d.pronto(tipo)){if(!e.dataset.k)pintarSeta();if(Date.now()>tentar3d){tentar3d=Date.now()+15000;m3d.carregar(tipo).then(()=>{tentar3d=0;pintarEu()}).catch(()=>{})}return}
-  const graus=Math.round((virado-mapa.getBearing())/2)*2, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
+  const passo=LEVE()?6:2, graus=Math.round((virado-mapa.getBearing())/passo)*passo, inclina=Math.round(mapa.getPitch()/2)*2, k=[tipo,def.corBoneco,graus,inclina].join();
   if(e.dataset.k===k)return;
   let t=e.firstElementChild;
-  if(t?.tagName!=="CANVAS"){t=el("canvas");t.width=t.height=Math.min(420,Math.round(168*(devicePixelRatio||1)));e.replaceChildren(t);e.classList.add("tres");pontoEu.setRotationAlignment("viewport").setPitchAlignment("viewport").setRotation(0)}
+  if(t?.tagName!=="CANVAS"){t=el("canvas");t.width=t.height=Math.min(420,Math.round(168*nitidez()));e.replaceChildren(t);e.classList.add("tres");pontoEu.setRotationAlignment("viewport").setPitchAlignment("viewport").setRotation(0)}
   try{m3d.desenhar3d(t,tipo,corBoneco(),graus,inclina);e.dataset.k=k}catch(x){sem3d=true;e.dataset.k="";pintarEu()}
 }
 const pontoFim=mapa&&new maplibregl.Marker({color:"#d93025",draggable:true});
@@ -404,18 +408,26 @@ addEventListener("resize",arrumar);
 
 function porCentrar(v){centrar=v;$("eu").setAttribute("aria-pressed",v);if(v)camara()}
 /* A vista é sempre a mesma: inclinada, atrás do carro e virada para onde ele vai */
-const INCLINA=60, PERTO=17;
+const INCLINA=()=>LEVE()?42:60, PERTO=17;
 let perto0=PERTO; // sem destino, respeita-se a distância que escolheste com os dedos
 mapa?.on("zoomend",e=>{if(e.originalEvent)perto0=Math.max(16.3,Math.min(mapa.getZoom(),18.5))});
+/* parado, o GPS treme um metro ou dois: não vale a pena redesenhar o mapa por isso */
+function irPara(o){
+  if(!mapa.isMoving()){
+    const q=mapa.getPadding(), r=Math.abs((mapa.getBearing()-o.bearing+540)%360-180);
+    if(dist(mapa.getCenter().toArray(),o.center)<2.5&&r<2&&Math.abs(mapa.getZoom()-o.zoom)<.02&&Math.abs(mapa.getPitch()-o.pitch)<.5&&["top","bottom","left","right"].every(k=>Math.abs((q[k]||0)-o.padding[k])<2))return;
+  }
+  mapa.easeTo(o);
+}
 function camara(){
   if(!mapa||!eu||!centrar)return;
   if(viagem){
     const m=margens(), h=mapa.getContainer().clientHeight;
-    mapa.easeTo({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:PERTO,pitch:INCLINA,padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
+    irPara({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
     const h=mapa.getContainer().clientHeight, baixo=document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight;
-    mapa.easeTo({center:eu.p,zoom:perto0,bearing:virado,pitch:INCLINA,duration:900,easing:x=>x,
+    irPara({center:eu.p,zoom:perto0,bearing:virado,pitch:INCLINA(),duration:900,easing:x=>x,
       padding:largo.matches?{top:h*.35,bottom:0,left:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
@@ -920,7 +932,7 @@ function contarRadares(){
 /* ---------- a tua conta: os mesmos dados em todos os aparelhos ---------- */
 /* Listas juntam-se quando se entra; no resto vale o que está na conta */
 /* dependem da força, do ecrã e das vozes de cada aparelho */
-const DO_APARELHO=["tema","silencio","predios","grande","tam","qualvoz"];
+const DO_APARELHO=["tema","silencio","predios","grande","tam","qualvoz","leve"];
 const paraConta=(k,v)=>k==="definicoes"&&v?Object.fromEntries(Object.entries(v).filter(([x])=>!DO_APARELHO.includes(x))):v;
 const MOSTRAR={
   tomtom:v=>{chave=v||"";queixa=0;camadaTransito();verSat();numerosTT()},
@@ -1365,7 +1377,7 @@ async function contarPortas(){
 }
 function encherDef(){
   contarPortas();contarRadares();pintarVista();
-  for(const c of campos)c.type==="checkbox"?c.checked=def[c.dataset.d]:c.value=def[c.dataset.d];
+  for(const c of campos)c.type==="checkbox"?c.checked=c.dataset.d==="leve"?LEVE():c.dataset.d==="predios"?def.predios&&!LEVE():def[c.dataset.d]:c.value=def[c.dataset.d];
   $("dvoz").checked=voz;encherVozes();
   fetch("lista.json").then(r=>r.json()).then(d=>{$("dlista").textContent=`Locais e moradas de ${d.dia.split("-").reverse().join("/")}`}).catch(()=>{});
   $("ntema").textContent=temaIOS?"Automático: segue o tema do iPhone, claro ou escuro.":"Automático: claro de dia e escuro de noite.";
@@ -1393,13 +1405,18 @@ $("fdef").onclick=()=>$("definicoes").close();
 /* tocar fora também fecha */
 $("definicoes").addEventListener("click",e=>{if(e.target!==$("definicoes"))return;const r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)e.target.close()});
 $("definicoes").onclose=()=>{if(mudouRota&&destino&&!viagem)calcular();mudouRota=false};
+function aplicarLeve(){
+  if(mapa){mapa.setPixelRatio(nitidez());mapa._fadeDuration=LEVE()?0:300;const e=pontoEu.getElement();e.dataset.k="";e.replaceChildren();estilo();pintarEu();camara()}
+  encherDef();
+}
 $("definicoes").onchange=e=>{
   const c=e.target, k=c.dataset.d;
   if(c===$("dvoz"))return porVoz(c.checked);
   if(!k)return;
   def[k]=c.type==="checkbox"?c.checked:c.value;guardar("definicoes",def);vestir();
   velocidade();
-  if(k==="predios"){estilo()}
+  if(k==="predios"){if(def.predios)def.leve=false;guardar("definicoes",def);aplicarLeve()}
+  if(k==="leve")aplicarLeve();
   if((k==="qualvoz"||k==="ritmo")&&voz){exemplo();encherVozes()}
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
@@ -1506,7 +1523,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v61", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v62", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
