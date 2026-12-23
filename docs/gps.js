@@ -76,8 +76,10 @@ vestir();
 const largo=matchMedia("(min-width:640px) and (orientation:landscape)");
 const ultimo=ler("onde",null);
 let mapa=null;
+/* já há mapa à vista; próxima tentativa; quantas já falharam */
+let temMapa=false, tMapa=0, falhas=0;
 try{
-  mapa=new maplibregl.Map({container:"mapa",center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,maxPitch:70,
+  mapa=new maplibregl.Map({container:"mapa",style:{version:8,sources:{},layers:[]},center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,maxPitch:70,
     locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
 }catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
 
@@ -85,9 +87,33 @@ try{
 const eSat=()=>def.mapa==="sat";
 let satAgora="";
 const satQual=()=>{const p=eu?.p||mapa?.getCenter().toArray()||LISBOA, pt=continente(p);return {pt,tt:!!chave&&(!pt||p[0]>-7.5||p[1]>41.75)}};
+/* O desenho do mapa é pedido aqui e não pela biblioteca, que fica presa se o primeiro pedido falhar.
+   Fica uma cópia no aparelho, para abrir logo mesmo com a rede fraca. */
+let planta=null, aPedir=null;
+const guardada=()=>{try{const t=localStorage.getItem("gps:planta");return t&&JSON.parse(t).sources?t:null}catch(e){return null}};
+const pedirPlanta=()=>aPedir||=(async()=>{
+  const c=new AbortController(), t=setTimeout(()=>c.abort(),20000);
+  try{
+    const r=await fetch(MAPA,{signal:c.signal});if(!r.ok)throw Object.assign(new Error("mapa"),{status:r.status});
+    const x=await r.text();if(!JSON.parse(x).sources)throw new Error("mapa");
+    planta=x;try{localStorage.setItem("gps:planta",x)}catch(e){}
+  }finally{clearTimeout(t);aPedir=null}
+})();
 function estilo(){
+  if(!mapa)return;
+  temMapa=false;clearTimeout(tMapa);tMapa=0;
+  if(!planta){planta=guardada();if(!planta){pedirPlanta().then(estilo,mapaFalhou);return}pedirPlanta().catch(()=>{})}
   const n=noite(), q=satQual(), sat=eSat();satAgora=sat?JSON.stringify(q):"";
-  mapa?.setStyle(MAPA,{diff:false,transformStyle:(a,b)=>{const e=vestirMapa(a,b,n||sat,def.portas);return sat?satelite(e,{pt:q.pt,chave:q.tt?chave:"",noite:n}):e}});
+  const e=vestirMapa(null,JSON.parse(planta),n||sat,def.portas);
+  mapa.setStyle(sat?satelite(e,{pt:q.pt,chave:q.tt?chave:"",noite:n}):e,{diff:false});
+}
+/* Se o mapa falhar, volta a pedi-lo sozinho, cada vez com mais calma, e só avisa à terceira */
+const AVISO_MAPA="O mapa ainda não abriu";
+function outraTentativa(){clearTimeout(tMapa);tMapa=0;if(!temMapa)estilo()}
+function mapaFalhou(e){
+  if(tMapa)return;
+  falhas++;tMapa=setTimeout(outraTentativa,Math.min(30,2**falhas)*1000);
+  if(falhas>=3)aviso(`${AVISO_MAPA}. ${navigator.onLine?"Tens internet, mas o servidor do mapa não responde":"Este aparelho está sem internet"}. Continuo a tentar. (${e?.status||"sem resposta"})`,0);
 }
 function verSat(){if(eSat()&&satAgora!==JSON.stringify(satQual()))estilo()}
 const rever=()=>{if(noite()!==vestida){vestir();estilo()}};
@@ -303,8 +329,20 @@ if(mapa){
   mapa.on("moveend",portasNoMapa);
   /* Os créditos aparecem abertos e recolhem-se para o ⓘ */
   setTimeout(()=>{const a=document.querySelector(".maplibregl-ctrl-attrib");a?.classList.remove("maplibregl-compact-show");a?.removeAttribute("open")},6000);
-  let falhou=false;
-  mapa.on("error",()=>{if(!falhou&&!mapa.isStyleLoaded()){falhou=true;aviso("O mapa não carregou. Vê se tens rede.")}});
+  /* só contam as falhas do próprio mapa, não as do trânsito, das fotografias ou das letras */
+  const BASE="openmaptiles", emFalta=new Map();
+  const pedirTiras=()=>{if(!emFalta.size||!temMapa||!mapa.getSource(BASE))return;const l=[...emFalta.values()];emFalta.clear();mapa.refreshTiles(BASE,l)};
+  mapa.on("sourcedata",e=>{
+    if(e.sourceId!==BASE||!e.tile||temMapa)return;
+    temMapa=true;falhas=0;clearTimeout(tMapa);tMapa=0;if($("aviso").textContent.startsWith(AVISO_MAPA))$("aviso").hidden=true;
+  });
+  mapa.on("error",e=>{
+    if(e.sourceId!==BASE)return;
+    const c=e.tile?.tileID?.canonical;if(c)emFalta.set(`${c.z}/${c.x}/${c.y}`,{z:c.z,x:c.x,y:c.y});
+    if(!temMapa)mapaFalhou(e.error);
+  });
+  addEventListener("online",()=>{if(temMapa)pedirTiras();else if(tMapa)outraTentativa()});
+  setInterval(()=>{if(!document.hidden&&navigator.onLine)pedirTiras()},15000);
   mapa.on("dragstart",()=>porCentrar(false));
   mapa.on("rotate",pintarEu);mapa.on("pitch",pintarEu);
   /* uma só vista: os dedos arrastam e aproximam, mas não rodam nem inclinam o mapa */
@@ -1467,7 +1505,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v58", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v59", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
