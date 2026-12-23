@@ -1,6 +1,6 @@
 /* Service worker do Norteo: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "norteo-" para não se misturar com as outras apps deste endereço. */
-const VERSION="norteo-v60";
+const VERSION="norteo-v61";
 const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","conta.js","portas.js","locais.js","fotos.js","vozes.js","radares.js","radares.json","firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo8.svg","icons/simbolo8-180.png","icons/simbolo8-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 /* A app abre sempre na versão que está em uso; a nova fica guardada ao lado, a app avisa, e só se passa para ela

@@ -8,21 +8,23 @@ function letras(n){const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return Array.fro
 let F=null, codigo="", parar=[];
 
 const script=u=>new Promise((ok,mal)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>mal(new Error("rede"));document.head.append(s)});
+/* sem resposta em 25 s, desiste e diz em que passo ficou, em vez de deixar o ecrã à espera para sempre */
+const prazo=(p,passo)=>{let t;return Promise.race([p,new Promise((_,mal)=>{t=setTimeout(()=>mal(Object.assign(new Error("tempo"),{passo})),25000)})]).finally(()=>clearTimeout(t))};
 let aCarregar=null;
-const carregar=()=>aCarregar||=(async()=>{
+const carregar=()=>aCarregar||=prazo((async()=>{
   if(!self.FIREBASE_CONFIG)await script("./firebase-config.js");
   const [A,U,D]=await Promise.all(["app","auth","firestore"].map(n=>import(`${SDK}${n}.js`)));
   /* o nome "rumo" separa esta sessão da que a app da casa tenha no mesmo browser */
   const app=A.initializeApp(self.FIREBASE_CONFIG,"rumo"), auth=U.getAuth(app), db=D.getFirestore(app);
   if(self.FIREBASE_EMULATORS){U.connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});D.connectFirestoreEmulator(db,"127.0.0.1",8080)}
   auth.languageCode="pt";await auth.authStateReady();F={U,D,auth,db};
-})().catch(e=>{aCarregar=null;throw e});
+})(),1).catch(e=>{aCarregar=null;throw e});
 
 /* Aceita um e-mail ou só um nome */
 const comoEmail=q=>{q=q.trim();return q.includes("@")?q:q.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g,".")+"@rumo-gps.invalid"};
 export async function entrar(quem,senha,nova){
   await carregar();
-  await F.U[nova?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](F.auth,comoEmail(quem),senha);
+  await prazo(F.U[nova?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](F.auth,comoEmail(quem),senha),2);
 }
 /* pede a palavra-passe atual, para mais ninguém a poder trocar num aparelho que ficou aberto */
 export async function mudarSenha(atual,nova){
@@ -47,7 +49,7 @@ async function espaco(u){
 export async function ligar({dados,avisos,cair}){
   await carregar();const {D,auth,db}=F, u=auth.currentUser;
   if(!u)return null;
-  await espaco(u);desligar();
+  await prazo(espaco(u),3);desligar();
   const caiu=()=>{desligar();cair()}, fs=D.collection(db,"households",codigo,"files");
   parar=[
     D.onSnapshot(sitio("files","rumo"),{includeMetadataChanges:true},s=>{

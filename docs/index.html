@@ -282,6 +282,13 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
   #viagem{padding:10px 10px 10px 20px}#viagem strong,.grande #viagem strong{font-size:28px}#viagem span,.grande #viagem span{font-size:16px}
   #eu{left:calc(50% + var(--col)/2);bottom:calc(var(--b) + 14px)}
   #balao{left:var(--ao-lado);top:calc(var(--t) + 12px)}#balao::before{display:none}
+  /* contas: encostadas ao cimo e em duas linhas, para o teclado do rádio não tapar nada */
+  .conta{margin-top:8px;max-height:calc(100% - 16px);border-radius:26px;padding:12px}.conta>img{display:none}
+  #dconta{width:min(820px,calc(100% - 24px))}#dconta>p{display:none}
+  #dconta[open]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 10px;align-items:center}
+  #dconta h1{font-size:19px;text-align:left;padding-left:8px}#dconta .seg{margin:0}#dconta .seg button{min-height:38px;padding:0 16px;font-size:15px;white-space:nowrap}#dconta #cfechar{grid-row:1;grid-column:3;width:auto;min-height:44px;margin:0;padding:0 16px}
+  #fconta{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 130px;gap:6px 8px;align-items:center}#fconta .campo{margin:0}#cok{grid-row:1;grid-column:3;min-height:54px}
+  #cerro{grid-column:1/3;margin:0;text-align:left;padding-left:8px;font-size:14px}#cesqueci{grid-column:3;min-height:36px;font-size:13px;line-height:1.15}
   #aviso,.emviagem #aviso{top:calc(var(--t) + 14px);left:var(--ao-lado);max-width:calc(100vw - var(--col) - 180px)}
   body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top:calc(var(--t) + 176px)}
   .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) - 14px)}

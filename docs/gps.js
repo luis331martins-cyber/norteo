@@ -995,7 +995,7 @@ const ligarConta=()=>aLigar||=(async()=>{
   pronto=true;espera.forEach(receberDados);if(!primeiraVez)enviar();
   return c;
 })().finally(()=>aLigar=null);
-const porqueConta=e=>{const c=e.code||"";return e.message==="casa"?"Esse e-mail já é da app Casa Martins. Cria a conta do Norteo com outro e-mail ou só com um nome."
+const porqueConta=e=>{const c=e.code||"";return e.message==="tempo"?`O servidor das contas não respondeu. Vê a internet e se a data e a hora do aparelho estão certas, e tenta outra vez. (passo ${e.passo})`:e.message==="casa"?"Esse e-mail já é da app Casa Martins. Cria a conta do Norteo com outro e-mail ou só com um nome."
   :/email-already/.test(c)?"Já existe uma conta com esse nome. Se é tua, toca em Entrar.":/weak-password/.test(c)?"A palavra-passe tem de ter pelo menos 6 letras ou números.":/invalid-email|missing-email/.test(c)?"Esse e-mail ou nome não serve. Usa só letras, números e pontos."
   :/invalid|wrong|not-found|missing-password/.test(c)?"O nome ou a palavra-passe não estão certos. Se ainda não tens conta, toca em Criar conta.":c==="auth/too-many-requests"?"Demasiadas tentativas. Espera uns minutos.":"Não consegui ligar. Vê se tens rede e tenta outra vez."};
 async function marcarPolicia(o){
@@ -1016,13 +1016,14 @@ function pedirConta(){modoConta(false);$("cpin").value="";$("dconta").showModal(
 for(const b of document.querySelectorAll(".olho"))b.onclick=()=>{const v=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",v);b.setAttribute("aria-label",v?"Esconder a palavra-passe":"Mostrar a palavra-passe");b.previousElementSibling.type=v?"text":"password"};
 for(const d of ["dconta","dsenha"])$(d).addEventListener("close",()=>{for(const b of $(d).querySelectorAll(".olho[aria-pressed=true]"))b.click()});
 async function abrirConta(nova){
-  const b=[$("cok"),$("cnova"),$("centrar")];if(b[0].disabled||!$("fconta").reportValidity())return;b.forEach(x=>x.disabled=true);$("cerro").textContent="Um momento…";
+  const b=[$("cok"),$("cnova"),$("centrar")];if(b[0].disabled||!$("fconta").reportValidity())return;b.forEach(x=>x.disabled=true);$("cerro").textContent="A entrar…";$("cpin").blur();$("cnome").blur();
+  const lento=setTimeout(()=>{$("cerro").textContent="A rede está lenta. Continuo a tentar…"},8000);
   try{
     await casa.entrar($("cnome").value,$("cpin").value,nova);$("cpin").value="";
     await ligarConta();$("dconta").close();encherDef();
     const o=porMarcar;porMarcar=null;if(o)marcarPolicia(o);else aviso(nova?"Conta criada. Entra com ela no outro aparelho.":"Entraste. Os teus dados estão a chegar.",7000);
-  }catch(x){$("cerro").textContent=porqueConta(x)}
-  b.forEach(x=>x.disabled=false);
+  }catch(x){clearTimeout(lento);$("cerro").textContent=porqueConta(x)}
+  clearTimeout(lento);b.forEach(x=>x.disabled=false);
 }
 $("fconta").onsubmit=e=>{e.preventDefault();abrirConta(criar)};
 $("cnova").onclick=()=>modoConta(true);
@@ -1505,7 +1506,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v60", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v61", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
