@@ -10,7 +10,7 @@ import {vestirMapa,satelite,continente} from "./estilo.js";
 import {TIPOS,sinal} from "./alertas.js";
 import * as casa from "./conta.js";
 import {icone} from "./icones.js";
-import {limiteOSM,limiteTT,limiteGeral} from "./limites.js";
+import {limiteOSM,limiteTT,limiteGeral,limiteGuardado,viaAqui} from "./limites.js";
 /* Serviços abertos, sem chave nem conta: mapa (OpenFreeMap), moradas (Photon) e percursos (OSRM da FOSSGIS) */
 const MAPA="https://tiles.openfreemap.org/styles/liberty";
 const MORADAS="https://photon.komoot.io/api/";
@@ -585,15 +585,17 @@ function haCasas(){
   }
   return casas?.sim??true;
 }
-let geral=null;
-function limiteDaLei(){
-  if(!mapa?.getLayer("rota")||!(emPortugal(eu.p)||emEspanha(eu.p)))return null;
-  if(geral&&Date.now()-geral.t<1800)return geral.v;
-  const s=mapa.project(mostra?.p||eu.p), h=mapa.getContainer();
-  if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight)return geral?.v??null;
+/* a estrada do mapa por baixo do carro */
+let via=null;
+function viaDoMapa(){
+  if(!mapa?.getLayer("rota"))return null;
+  if(via&&Date.now()-via.t<900)return via.v;
+  const s=mapa.project(eu.p), h=mapa.getContainer();
+  if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight||mapa.getZoom()<14)return null;
   const v=mapa.queryRenderedFeatures([[s.x-40,s.y-40],[s.x+40,s.y+40]]).filter(f=>f.sourceLayer==="transportation"&&!/path|rail|transit|ferry|pier|track/.test(f.properties.class)).flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.type==="MultiLineString"?f.geometry.coordinates:[]).map(pts=>({pts,classe:f.properties.class,sub:f.properties.subclass,ramo:+f.properties.ramp===1})));
-  geral={t:Date.now(),v:limiteGeral(v,eu.p,eu.rumo,haCasas(),!emPortugal(eu.p)&&emEspanha(eu.p))};return geral.v;
+  via={t:Date.now(),v:viaAqui(v,eu.p,eu.rumo)||viaAqui(v,eu.p,null)};return via.v;
 }
+const limiteDaLei=v=>emPortugal(eu.p)||emEspanha(eu.p)?limiteGeral(v,haCasas(),!emPortugal(eu.p)):null;
 /* no máximo 400 perguntas por dia ao TomTom, para não gastar as que são dadas de graça */
 const contaLimites=()=>{const d=new Date().toDateString(), c=ler("limitesHoje",null), n=c?.d===d?c.n:0;if(n>=400)return false;guardar("limitesHoje",{d,n:n+1});return true};
 let ultimoLim=null;
@@ -604,11 +606,15 @@ function velocidade(){
   let lim=null, estima=false;
   if(def.limites&&carro){
     lim=naRota&&rota.limites.find(l=>viagem.em>=l.de&&viagem.em<l.ate)?.kmh||null;
-    if(!lim&&eu.prec<60)lim=limiteOSM(eu.p,eu.rumo,eu.vel)||limiteTT(TT,chave,eu.p,eu.rumo,eu.vel,contaLimites);
+    const aqui=!lim&&eu.prec<100?viaDoMapa():null;
+    if(!lim&&eu.prec<60){
+      const g=limiteGuardado(eu.p,eu.rumo,aqui);
+      lim=(g===undefined?limiteOSM(eu.p,eu.rumo,eu.vel):g)||limiteTT(TT,chave,eu.p,eu.rumo,eu.vel,contaLimites);
+    }
     /* num cruzamento ou num túnel pode falhar uns segundos: fica o último */
     if(lim)ultimoLim={v:lim,t:Date.now()};
     else if(ultimoLim&&Date.now()-ultimoLim.t<4000)lim=ultimoLim.v;
-    else{const q=eu.prec<100?limiteDaLei():null;if(q){lim=q;estima=true}}
+    else{const q=limiteDaLei(aqui);if(q){lim=q;estima=true}}
   }
   const teu=+def.limite||0, demais=!!(lim&&!estima&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
   $("kmh").textContent=kmh;$("vel").classList.toggle("demais",demais);
@@ -1647,7 +1653,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v68", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v69", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

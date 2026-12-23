@@ -36,6 +36,30 @@ export function ler(j){
     sentido:t.oneway==="-1"?-1:t.oneway==="yes"||t.junction==="roundabout"||t.highway==="motorway"?1:0}));
 }
 
+/* ---------- guardados com a app (ferramentas/limites.py), para não depender de ninguém ---------- */
+const TIPO={motorway:0,trunk:1,primary:2,secondary:3,tertiary:4,minor:5,service:6}, quadros=new Map();
+const canto=(x,y)=>[x/4096*360-180,Math.atan(Math.sinh(Math.PI*(1-2*(y+1)/4096)))/rad];
+function quadro(p){
+  const x=Math.floor((p[0]+180)/360*4096), y=Math.floor((1-Math.asinh(Math.tan(p[1]*rad))/Math.PI)/2*4096), k=x+"/"+y;let q=quadros.get(k);
+  if(!q||q.falhou&&Date.now()>q.falhou){
+    q={vias:null};quadros.set(k,q);if(quadros.size>9)quadros.delete(quadros.keys().next().value);
+    fetch(`limites/${k}.json`).then(r=>{if(r.status===404)return null;if(!r.ok)throw 0;return r.json()}).then(l=>{
+      if(!l){q.nada=true;return}
+      const [cx,cy]=canto(x,y);
+      q.vias=l.map(([f,t,s,c,...n])=>{const pts=[];let a=0,b=0,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<n.length;i+=2){a+=n[i];b+=n[i+1];const u=cx+a/1e5,v=cy+b/1e5;pts.push([u,v]);x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)}
+        return {pts,caixa:[x0-4e-4,y0-3e-4,x1+4e-4,y1+3e-4],classe:c,sentido:s,frente:f||null,tras:t>0?t:t===0?f:null}});
+    }).catch(()=>{q.falhou=Date.now()+15000});
+  }
+  return q;
+}
+/* devolve o limite, null se a estrada não o tem indicado, ou undefined se não há dados guardados para aqui.
+   aqui: a estrada do mapa por baixo do carro; se for de outro tipo, o limite é da estrada do lado e não serve */
+export function limiteGuardado(p,dir,aqui){
+  const q=quadro(p);if(q.nada)return undefined;if(!q.vias)return q.falhou?undefined:null;
+  const t=TIPO[aqui?.classe], l=q.vias.filter(({caixa:c,classe})=>p[0]>c[0]&&p[0]<c[2]&&p[1]>c[1]&&p[1]<c[3]&&(t==null||t===classe));
+  return l.length?limiteEm(l,p,dir):null;
+}
+
 let vias=[], centro=null, aPedir=false, espera=0, qual=0, falhas=0;
 export function limiteOSM(p,dir,vel){
   /* em andamento, pede mais para a frente do que para trás */
@@ -70,7 +94,7 @@ export function limiteTT(base,chave,p,dir,vel,conta){
 }
 /* Sem nada disso, o limite geral da lei para o tipo de estrada: é uma estimativa, e no ecrã aparece a cinzento.
    vias: [{pts, classe, sub, ramo}] do próprio mapa */
-export function limiteGeral(vias,p,dir,casas,espanha){
+export function viaAqui(vias,p,dir){
   const kx=Math.cos(p[1]*rad)*MLAT;let m=null;
   for(const v of vias)for(let i=0;i<v.pts.length-1;i++){
     const a=v.pts[i],b=v.pts[i+1],ax=(a[0]-p[0])*kx,ay=(a[1]-p[1])*MLAT,vx=(b[0]-a[0])*kx,vy=(b[1]-a[1])*MLAT,n=vx*vx+vy*vy;if(!n)continue;
@@ -78,8 +102,11 @@ export function limiteGeral(vias,p,dir,casas,espanha){
     let dif=0;if(dir!=null){dif=Math.abs((rumo(a,b)-dir+540)%360-180);if(dif>90)dif=180-dif;if(dif>35)continue}
     const nota=d+dif/3;if(!m||nota<m.nota)m={nota,v};
   }
-  if(!m)return null;
-  const {classe,sub,ramo}=m.v;
+  return m&&m.v;
+}
+export function limiteGeral(via,casas,espanha){
+  if(!via)return null;
+  const {classe,sub,ramo}=via;
   if(sub==="living_street")return 20;
   if(ramo)return 60; // nos acessos, por precaução
   if(classe==="motorway")return 120;
