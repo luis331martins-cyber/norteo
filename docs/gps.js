@@ -111,7 +111,7 @@ function estilo(){
   temMapa=false;clearTimeout(tMapa);tMapa=0;
   if(!planta){planta=guardada();if(!planta){pedirPlanta().then(estilo,mapaFalhou);return}pedirPlanta().catch(()=>{})}
   const n=mapaVestido=mapaEscuro(), q=satQual(), sat=eSat();satAgora=sat?JSON.stringify(q):"";
-  const e=vestirMapa(null,JSON.parse(planta),n||sat,def.portas);
+  const e=vestirMapa(null,JSON.parse(planta),n||sat,def.portas,neutras=comTransito());
   mapa.setStyle(sat?satelite(e,{pt:q.pt,chave:q.tt?chave:"",noite:n}):e,{diff:false});
 }
 /* Se o mapa falhar, volta a pedi-lo sozinho, cada vez com mais calma, e só avisa à terceira */
@@ -129,8 +129,11 @@ temaIOS&&temaIOS.addEventListener?.("change",rever);document.addEventListener("v
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
 const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).flatMap((r,i)=>r===rota?[]:[{...troco(r.pts,-2),id:i}]),troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
+const comTransito=()=>!!(chave&&verTransito);
+let neutras=false;
 function camadaTransito(){
   if(!mapa?.getLayer("rota"))return;
+  if(neutras!==comTransito())return estilo(); // muda a cor das estradas e volta aqui
   for(const o of ["flow","incidents"]){
     if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
     if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
@@ -1574,7 +1577,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v64", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v65", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

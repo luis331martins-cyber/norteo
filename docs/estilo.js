@@ -1,6 +1,8 @@
 /* Aspeto do mapa: parte do estilo "liberty" do OpenFreeMap e pinta-o de novo, limpo, para as estradas e o percurso saltarem à vista */
 const CLARO={fundo:"#f6f6f7",zona:"#eeeef0",verde:"#d3e9cf",agua:"#a9d8ea",est:"#ffffff",estB:"#cfcfd4",pri:"#ffe7a6",priB:"#d9b968",auto:"#ffc58a",autoB:"#d6924e",pe:"#e4e4e7",letra:"#3c3c40",halo:"#ffffff",terra:"#26262a",fronteira:"#b9b9bf",comboio:"#d6d6da"};
 const ESCURO={fundo:"#121214",zona:"#19191b",verde:"#16281c",agua:"#12303f",est:"#5a5a61",estB:"#060607",pri:"#7c7c85",priB:"#060607",auto:"#a08f6a",autoB:"#060607",pe:"#303034",letra:"#e9e9ec",halo:"#0c0c0e",terra:"#c9c9cf",fronteira:"#55555b",comboio:"#303034"};
+/* com o trânsito ligado, as estradas principais ficam em cinzento: amarelo, laranja e vermelho querem sempre dizer trânsito */
+const NEUTRO={claro:{pri:"#dde1e7",priB:"#a4aab5",auto:"#c2c8d2",autoB:"#828a98"},escuro:{auto:"#9397a3"}};
 const FORA=/^(natural_earth|building-3d|road_area_pattern|landcover_wetland|park_outline)$|hatching/;
 /* estradas mais largas do que no original, para se verem bem ao volante */
 const largar=(w,k)=>Array.isArray(w)&&w[0]==="interpolate"?w.map((x,i)=>i>3&&i%2===0&&typeof x==="number"?x*k:x):w;
@@ -26,8 +28,8 @@ export function satelite(estilo,{pt,chave,noite}){
   estilo.layers=[...cheias,...fora,...resto];
   return estilo;
 }
-export function vestirMapa(_,estilo,noite,portas=true){
-  const c=noite?ESCURO:CLARO;
+export function vestirMapa(_,estilo,noite,portas=true,neutro=false){
+  const c={...noite?ESCURO:CLARO,...neutro?NEUTRO[noite?"escuro":"claro"]:{}};
   estilo.layers=estilo.layers.filter(l=>!FORA.test(l.id)&&(portas||!/^poi_r(7|20)$/.test(l.id)));
   for(const l of estilo.layers){
     const p=l.paint||={}, de=l["source-layer"], id=l.id;
