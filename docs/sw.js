@@ -1,22 +1,32 @@
 /* Service worker do Rumo: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "rumo-" para não se misturar com as outras apps deste endereço. */
-const VERSION="rumo-v54";
+const VERSION="rumo-v55";
 const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","conta.js","portas.js","locais.js","fotos.js","vozes.js","radares.js","radares.json","firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo8.svg","icons/simbolo8-180.png","icons/simbolo8-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
-self.addEventListener("activate",e=>e.waitUntil((async()=>{
-  for(const k of await caches.keys())if(k.startsWith("rumo-")&&k!==VERSION)await caches.delete(k);
-  await self.clients.claim();
-})()));
+/* A app abre sempre na versão que está em uso; a nova fica guardada ao lado, a app avisa, e só se passa para ela
+   quando se toca em Atualizar. A versão em uso fica escrita em "rumo-estado". */
+const ESTADO="rumo-estado", MINIMA=55; // sobe MINIMA só se uma versão antiga deixar de poder funcionar
+async function emUso(){
+  const v=await (await (await caches.open(ESTADO)).match("versao"))?.text();
+  return v&&+v.slice(6)>=MINIMA&&await caches.has(v)?v:VERSION;
+}
+async function usar(v){
+  await (await caches.open(ESTADO)).put("versao",new Response(v));
+  for(const k of await caches.keys())if(k.startsWith("rumo-")&&k!==v&&k!==VERSION&&k!==ESTADO)await caches.delete(k);
+}
+self.addEventListener("activate",e=>e.waitUntil(emUso().then(usar).then(()=>self.clients.claim())));
+self.addEventListener("message",e=>{if(e.data==="usar")e.waitUntil(usar(VERSION).then(()=>e.ports[0]?.postMessage(VERSION)))});
+const DA_APP=new Set(SHELL.map(u=>new URL(u,self.location).pathname));
 self.addEventListener("fetch",e=>{
-  if(e.request.method!=="GET"||new URL(e.request.url).origin!==location.origin||/\.(apk|mobileconfig)|\/sw\.js/.test(e.request.url))return;
-  const pagina=e.request.mode==="navigate";
-  /* Rede primeiro, para página e código serem sempre da mesma versão; cópia guardada se não houver rede.
-     A biblioteca do mapa é grande e não muda: sai logo da cópia. */
+  const u=new URL(e.request.url);
+  if(e.request.method!=="GET"||u.origin!==location.origin||/\.(apk|mobileconfig)|\/sw\.js/.test(e.request.url))return;
+  const pagina=e.request.mode==="navigate", nosso=pagina||DA_APP.has(u.pathname);
+  /* Os ficheiros da app saem todos da mesma versão guardada. O resto (moradas, locais, vozes) vai primeiro à rede,
+     com "no-cache" para perguntar sempre ao site se mudou, e usa a cópia guardada se não houver rede. */
   e.respondWith((async()=>{
-    const c=await caches.open(VERSION), copia=()=>c.match(pagina?"./":e.request,{ignoreSearch:true});
-    if(e.request.url.includes("/lib/")){const h=await copia();if(h)return h}
-    /* "no-cache": pergunta sempre ao site se mudou; sem isto o telemóvel reutiliza a cópia antiga durante 10 minutos */
-    try{const r=await fetch(e.request,{cache:"no-cache"});if(r.ok)e.waitUntil(c.put(pagina?"./":e.request,r.clone()));return r}
+    const c=await caches.open(await emUso()), copia=()=>c.match(pagina?"./":e.request,{ignoreSearch:true});
+    if(nosso){const h=await copia();if(h)return h}
+    try{const r=await fetch(e.request,{cache:"no-cache"});if(r.ok&&!nosso)e.waitUntil(c.put(e.request,r.clone()));return r}
     catch(x){return await copia()||Response.error()}
   })());
 });

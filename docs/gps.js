@@ -1441,7 +1441,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="rumo-v54", nrVersao=v=>v.replace("rumo-v","");
+const VERSAO="rumo-v55", nrVersao=v=>v.replace("rumo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
@@ -1453,12 +1453,15 @@ async function atualizar(){
   if(r){
     await r.update();const n=r.installing||r.waiting;
     if(n&&n.state!=="activated")await new Promise((ok,mal)=>{const t=setTimeout(()=>mal(new Error("tempo")),45000);const ve=()=>{if(n.state==="activated"){clearTimeout(t);ok()}else if(n.state==="redundant"){clearTimeout(t);mal(new Error("falhou"))}};n.addEventListener("statechange",ve);ve()});
+    /* diz ao guarda dos ficheiros para passar à versão nova; se o site ainda estiver a servir a antiga, avisa */
+    const v=await new Promise((ok,mal)=>{const m=new MessageChannel();m.port1.onmessage=e=>ok(e.data);setTimeout(()=>mal(new Error("tempo")),8000);r.active.postMessage("usar",[m.port2])});
+    if(v===VERSAO)throw new Error("ainda");
   }
   location.reload();
 }
 async function porAtualizar(b,estado){
   b.disabled=true;estado("A atualizar…");
-  try{await atualizar()}catch(e){estado("Não consegui atualizar. Vê se tens rede e tenta outra vez.");b.disabled=false}
+  try{await atualizar()}catch(e){estado(e.message==="ainda"?"A versão nova ainda está a chegar. Tenta daqui a uns minutos.":"Não consegui atualizar. Vê se tens rede e tenta outra vez.");b.disabled=false}
 }
 $("datualizar").onclick=async()=>{
   const b=$("datualizar"), estado=t=>{$("dversao").textContent=t};b.disabled=true;estado("A procurar…");
@@ -1472,7 +1475,7 @@ let calada="";
 $("bdepois").onclick=async()=>{$("balao").hidden=true;try{calada=await publicada()}catch(e){}};
 let vistoEm=0;
 async function haNova(){
-  if(document.hidden||Date.now()-vistoEm<6e5)return;
+  if(document.hidden||Date.now()-vistoEm<6e4)return;
   vistoEm=Date.now();try{const v=await publicada(), ha=v!==VERSAO;$("abredef").classList.toggle("nova",ha);$("balao").hidden=!ha||v===calada}catch(e){vistoEm=0}
 }
-setTimeout(haNova,3000);document.addEventListener("visibilitychange",haNova);setInterval(haNova,36e5);
+setTimeout(haNova,2000);document.addEventListener("visibilitychange",haNova);setInterval(haNova,6e5);
