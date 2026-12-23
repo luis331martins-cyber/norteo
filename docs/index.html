@@ -257,6 +257,36 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 }
 /* Ecrãs baixos: os botões da direita ficam em linha, para caberem todos */
 @media (min-width:640px) and (orientation:landscape) and (max-height:520px){#lado{flex-direction:row}#vel{--lado:104px}.grande #vel{--lado:124px}}
+/* Rádios muito largos e baixos: tudo numa coluna estreita à esquerda (em cima o cartão, em baixo a velocidade, as definições e a bússola)
+   e o mapa livre no resto. O "Ir" fica sempre à vista. */
+@media (min-width:640px) and (orientation:landscape) and (max-height:420px){
+  :root{--col:min(330px,42vw);--ao-lado:calc(var(--l) + var(--col) + 26px);--fila:12px}
+  #topo,#painel,#viagem,#manobra{width:var(--col);border-radius:26px}
+  #topo{padding:10px}#caixa{min-height:50px;border-radius:18px}#q{height:46px}
+  #atalhos{gap:6px;margin:8px -10px 0;padding:0 10px}
+  #atalhos button{flex:0 0 calc((100% - 12px)/3);justify-content:center;gap:5px;min-height:48px;padding:0 4px;border-radius:16px;font-size:14px;white-space:nowrap}#atalhos svg{flex:none;width:22px;height:22px}
+  #instalar{min-height:36px;margin:4px 0 -6px}#lista{max-height:calc(100vh - var(--t) - var(--b) - 158px)}
+  body.emviagem{--fila:98px}
+  #vel,.grande #vel{--lado:100px;left:calc(var(--l) + 12px);bottom:calc(var(--b) + var(--fila));font-size:12px}
+  #esq,.emviagem #esq{top:auto;left:calc(var(--l) + 126px);bottom:calc(var(--b) + var(--fila) + 22px);gap:12px}#esq button{width:56px;height:56px}
+  .destino:not(.emviagem) #esq,.destino:not(.emviagem) #vel,.pesquisa #esq,.pesquisa #vel{display:none}
+  #painel{padding:14px 16px 0}#painel:not([hidden]){display:flex;flex-direction:column}#painel>*{flex:none}
+  .cab h1{font-size:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cab p{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #modos{margin:8px 0}#modos button{min-height:42px}#resumo{margin-bottom:8px}
+  #trajetos{margin-bottom:8px}#trajetos button{min-height:54px;padding:4px 6px}
+  #seguir{position:sticky;bottom:12px;z-index:2;min-height:54px;font-size:20px}
+  #fotos{order:1;margin:0 -16px 12px;padding:0 16px}#linhaop{order:2;margin:0 0 14px}#extra{order:3;margin-bottom:14px}#passos{order:4}
+  #manobra{gap:12px;padding:10px 14px 14px 10px}
+  #manobra b,.grande #manobra b{width:60px;height:60px;border-radius:18px}#manobra strong,.grande #manobra strong{font-size:30px}
+  #manobra span,.grande #manobra span{font-size:18px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #viagem{padding:10px 10px 10px 20px}#viagem strong,.grande #viagem strong{font-size:28px}#viagem span,.grande #viagem span{font-size:16px}
+  #eu{left:calc(50% + var(--col)/2);bottom:calc(var(--b) + 14px)}
+  #balao{left:var(--ao-lado);top:calc(var(--t) + 12px)}#balao::before{display:none}
+  #aviso,.emviagem #aviso{top:calc(var(--t) + 14px);left:var(--ao-lado);max-width:calc(100vw - var(--col) - 180px)}
+  body:not(.emviagem):not(.destino):not(.pesquisa) #balao:not([hidden])~#aviso{top:calc(var(--t) + 176px)}
+  .maplibregl-ctrl-bottom-left,.grande .maplibregl-ctrl-bottom-left{left:calc(var(--ao-lado) - 14px)}
+  .maplibregl-ctrl-attrib,.grande .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--col) - 140px)}
+}
 @media (max-width:374px){#vel{--lado:100px}.maplibregl-ctrl-bottom-left{left:112px}#lado button{height:50px}}
 </style>
 </head>
