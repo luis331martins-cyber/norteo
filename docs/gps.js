@@ -69,6 +69,7 @@ const noite=()=>def.tema==="auto"?temaIOS?temaIOS.matches:semSol():def.tema==="e
 /* o mapa, no Automático, segue sempre o sol: claro de dia, escuro a partir do pôr do sol */
 const mapaEscuro=()=>def.tema==="auto"?semSol():noite();
 let vestida=null, mapaVestido=null;
+let mini=ler("mini",false)===true;document.body.classList.toggle("mini",mini);
 function vestir(){
   vestida=noite();guardar("noite",vestida);
   const r=document.documentElement;r.dataset.tema=noite()?"escuro":"claro";
@@ -480,9 +481,9 @@ function camara(){
     irPara({center:viagem.ponto||eu.p,bearing:viagem.rumo,zoom:PERTO,pitch:INCLINA(),padding:{...m,top:Math.max(m.top,h*.35)},duration:900,easing:x=>x});
   }else{
     /* sem destino: o carro em baixo e o mapa virado para onde vais */
-    const h=mapa.getContainer().clientHeight, baixo=document.body.classList.contains("pesquisa")?0:$("topo").offsetHeight;
+    const h=mapa.getContainer().clientHeight, baixo=document.body.classList.contains("pesquisa")||mini?0:$("topo").offsetHeight;
     irPara({center:eu.p,zoom:perto0,bearing:virado,pitch:INCLINA(),duration:900,easing:x=>x,
-      padding:largo.matches?{top:h*.35,bottom:0,left:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
+      padding:largo.matches?{top:h*.35,bottom:0,left:mini?0:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
 /* bússola: a agulha aponta sempre o norte */
@@ -681,6 +682,11 @@ $("q").onkeydown=e=>{
   if(e.key==="Enter"){clearTimeout(tQ);const q=$("q").value.trim();if(q)pesquisar(q);$("q").blur()}
   if(e.key==="Escape"){limpar();$("q").blur()}
 };
+/* Encolher e abrir a pesquisa: fica como a deixaste neste aparelho */
+function encolher(v){if(v===mini)return;mini=v;guardar("mini",v);document.body.classList.toggle("mini",v);arrumar();camara();pintarFilas()}
+{let y=null;const g=$("pega");g.onclick=()=>encolher(true);
+g.onpointerdown=e=>{y=e.clientY;g.setPointerCapture?.(e.pointerId)};g.onpointermove=e=>{if(y!==null&&e.clientY-y>14){y=null;encolher(true)}};g.onpointerup=g.onpointercancel=()=>{y=null}}
+$("abrirp").onclick=()=>encolher(false);
 const aPesquisar=v=>{document.body.classList.toggle("pesquisa",v);arrumar()};
 function limpar(){aPesquisar(false);clearTimeout(tQ);cQ?.abort();$("q").value="";$("limpar").hidden=true;$("lista").hidden=true}
 $("limpar").onclick=()=>{limpar();$("q").focus()};
@@ -1577,7 +1583,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v66", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v67", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
