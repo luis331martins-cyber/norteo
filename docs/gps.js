@@ -89,7 +89,7 @@ const LEVE=()=>def.leve??!!window.AndroidVoz, nitidez=()=>LEVE()?Math.min(device
 /* já há mapa à vista; próxima tentativa; quantas já falharam */
 let temMapa=false, tMapa=0, falhas=0;
 try{
-  mapa=new maplibregl.Map({container:"mapa",style:{version:8,sources:{},layers:[]},center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,maxPitch:70,
+  mapa=new maplibregl.Map({transformRequest:pedidoMapa,container:"mapa",style:{version:8,sources:{},layers:[]},center:ultimo||LISBOA,zoom:ultimo?14:6,attributionControl:false,maxPitch:70,
     fadeDuration:LEVE()?0:300,pixelRatio:nitidez(),
     locale:{"AttributionControl.ToggleAttribution":"Mostrar créditos do mapa"}});
 }catch(e){aviso("Este aparelho não consegue mostrar o mapa. A pesquisa e os botões das outras apps funcionam.",0)}
@@ -132,6 +132,26 @@ setInterval(rever,6e4);
 temaIOS&&temaIOS.addEventListener?.("change",rever);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rever()});
 const troco=(c,nivel)=>({type:"Feature",properties:{nivel},geometry:{type:"LineString",coordinates:c}});
 const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).flatMap((r,i)=>r===rota?[]:[{...troco(r.pts,-2),id:i}]),troco(rota.pts,-1),...(rota.transito||[]).filter(t=>t.ate>t.de).map(t=>troco(rota.pts.slice(t.de,t.ate+1),t.nivel))]:[]});
+/* O trânsito pede-se sempre fresco, sem usar o que o aparelho guardou, e conta-se quanto se gasta:
+   o TomTom dá 200 mil quadrados grátis por mês, a dividir pelos aparelhos da mesma chave. */
+const gasto={mes:"",n:0,...ler("ttmes",null)};
+function pedidoMapa(url){
+  if(!url.includes("orbis/traffic/"))return;
+  const m=new Date().toISOString().slice(0,7);if(gasto.mes!==m){gasto.mes=m;gasto.n=0}
+  if(++gasto.n%25===0)guardar("ttmes",gasto);
+  return {url,cache:"no-cache"};
+}
+/* de minuto a minuto a andar; de 3 em 3 parado há um bocado, ou se já se gastou muito este mês */
+let frescoT=Date.now(), andouT=Date.now();
+function refrescarTransito(){
+  if(eu?.vel>1.5)andouT=Date.now();
+  if(document.hidden||!navigator.onLine||!chave||!verTransito||!mapa?.getLayer("rota"))return;
+  const calma=Date.now()-andouT>3e5||gasto.n>8e4;
+  if(Date.now()-frescoT<(calma?178e3:58e3))return;
+  frescoT=Date.now();haNumeros();trazerProblemas();
+  for(const o of ["flow","incidents"])if(mapa.getSource("tt-"+o))mapa.refreshTiles("tt-"+o);
+}
+setInterval(refrescarTransito,5000);document.addEventListener("visibilitychange",()=>setTimeout(refrescarTransito,500));
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
 const comTransito=()=>!!(chave&&verTransito);
 let neutras=false;
@@ -1791,7 +1811,6 @@ $("tguardar").onclick=async()=>{
   }catch(e){diz(navigator.onLine?`O TomTom recusou o pedido. Se limitaste a chave a um domínio, tem de ser ${location.hostname}.`:"Sem rede para experimentar a chave.",true)}
   finally{$("tguardar").disabled=false}
 };
-setInterval(()=>{if(!document.hidden&&chave&&verTransito)camadaTransito()},18e4);
 
 /* ---------- instalar ---------- */
 let pedido=null;
@@ -1812,7 +1831,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v78", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v79", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
