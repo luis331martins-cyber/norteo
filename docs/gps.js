@@ -596,8 +596,51 @@ function ligarGps(){
     else if(!eu)aviso("Ainda sem sinal de GPS.");
   },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
+/* ---------- túneis: sem GPS, ou com posições erradas ----------
+   O carro continua pelo percurso (ou pela estrada) à velocidade que levava. As posições vindas das antenas, repetidas ou impossíveis não contam. */
+let boa=null, sem=null, saiuTunel=0;   // última posição de confiança; estado sem sinal
+function tunelAqui(p,r){
+  if(!mapa?.getLayer("rota")||mapa.getZoom()<13)return false;
+  const s=mapa.project(p), h=mapa.getContainer();if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight)return false;
+  return !!viaAqui(viasEm(s,60).filter(v=>v.tunel),p,r);
+}
+/* quanto tempo se pode andar sem sinal: nos túneis até 4 minutos, fora deles só meio */
+const prazo=()=>sem?.tunel?24e4:3e4;
+function suspeita(c,t){
+  if(!boa||boa.v<4)return false;
+  const p=[c.longitude,c.latitude], idade=(t-boa.t)/1000;if(t-boa.t>prazo())return false;
+  if(dist(p,boa.p)<.5)return true;                                  // a mesma posição, repetida
+  if(c.accuracy>Math.max(50,boa.prec*2.5))return true;              // veio das antenas, não do GPS
+  const longe=viagem&&rota&&viagem.em!=null?colar(rota,p,viagem.em).fora>Math.max(45,c.accuracy*1.5):dist(p,sem?.p||boa.p)>(boa.v+12)*Math.max(1,sem?2+idade*.4:idade)+c.accuracy+30;
+  const parou=boa.v>8&&c.speed!=null&&c.speed<=2, noTunel=()=>sem?.tunel||tunelAqui(mais(boa.p,30,boa.r),boa.r);
+  /* fora dos túneis, uma posição possível conta logo: podes ter virado noutra rua */
+  const mau=sem?.tunel?longe||c.speed!=null&&c.speed<=2&&c.accuracy>20:longe&&dist(p,boa.p)>(boa.v+20)*idade+c.accuracy+40||parou&&noTunel();
+  /* três seguidas de acordo umas com as outras: afinal é verdade. Num túnel são precisas muitas mais, e a mexer-se */
+  const tunel=noTunel();
+  if(!mau){boa.maus=0;return false}
+  const a=boa.ult;boa.maus=a&&dist(a.p,p)<(boa.v+15)*Math.max(1,(t-a.t)/1000)+20?(boa.maus||0)+1:1;boa.ult={p,t};
+  return tunel?boa.maus<(c.speed>2?5:20)||c.accuracy>25:boa.maus<3||c.accuracy>40;
+}
+function semSinal(){
+  if(!eu||!boa||boa.v<4||document.hidden)return;
+  const t=Date.now(), idade=t-boa.t;if(idade<2400||sem&&t-sem.t<950)return;
+  if(!sem)sem={t:boa.t,p:boa.p,r:boa.r,em:viagem?.em??null,tunel:false};
+  if(tunelAqui(sem.p,sem.r))sem.tunel=true;
+  if(idade>prazo()){if(!sem.fim){sem.fim=true;eu={...eu,vel:0,rumo:null};velocidade()}return}
+  const d=boa.v*Math.min(3,(t-sem.t)/1000);sem.t=t;
+  if(viagem&&rota?.cum&&viagem.em!=null&&!viagem.fora&&!viagem.contra){const em=Math.min(rota.cum.at(-1)-40,viagem.em+d);if(em<=viagem.em)return;const q=sitioEm(rota,em);sem.p=q.p;sem.r=q.rumo}
+  else{
+    sem.p=mais(sem.p,d,sem.r);
+    const s=mapa?.getLayer("rota")&&mapa.project(sem.p), l=s?viasEm(s,60):[], v=viaAqui(sem.tunel?l.filter(x=>x.tunel):l,sem.p,sem.r);
+    if(v){const cum=[0];for(let i=1;i<v.pts.length;i++)cum.push(cum[i-1]+dist(v.pts[i-1],v.pts[i]));const q=colar({pts:v.pts,cum},sem.p);if(q.fora<25){sem.p=q.ponto;sem.r=Math.abs(volta(sem.r,q.rumo))>90?(q.rumo+180)%360:q.rumo}}
+  }
+  aplicar({longitude:sem.p[0],latitude:sem.p[1],accuracy:12,speed:boa.v,heading:sem.r},0,idade>3800,true);
+}
+setInterval(semSinal,250);
 let antes=null;
 function posicao({coords:c0,timestamp:quando}){
+  if(suspeita(c0,Date.now()))return semSinal();
+  if(sem){if(sem.tunel&&Date.now()-boa.t>4500)saiuTunel=Date.now();sem=null}
   /* há rádios que não dizem a velocidade nem a direção: tiram-se das duas últimas posições */
   let c=c0;const aqui=[c.longitude,c.latitude], t=quando||Date.now(), dt=antes?(t-antes.t)/1000:0;
   if(c.speed==null&&dt>.4&&dt<15){
@@ -605,16 +648,21 @@ function posicao({coords:c0,timestamp:quando}){
     c={longitude:c.longitude,latitude:c.latitude,accuracy:c.accuracy,speed:v<70?v:0,heading:v>1?rumo(antes.p,aqui):null};
   }
   if(!antes||dt>.4)antes={p:aqui,t};
+  /* quanto tempo a posição demorou a chegar, se o relógio do aparelho o souber dizer */
+  const velha=quando?(Date.now()-quando)/1000:0;
+  aplicar(c,velha>0&&velha<1.5?velha:.1);
+  boa={p:eu.p,t:Date.now(),v:eu.vel,r:eu.rumo??virado,prec:eu.prec};
+}
+function aplicar(c,velha,cego=false,suposto=false){
   const primeira=!eu, anda=c.speed>1&&c.heading!=null&&!isNaN(c.heading);
-  eu={p:[c.longitude,c.latitude],prec:c.accuracy,rumo:anda?c.heading:null,vel:c.speed||0};
+  eu={p:[c.longitude,c.latitude],prec:c.accuracy,rumo:anda?c.heading:null,vel:c.speed||0,cego,suposto};
   if(mapa){
     if(anda)virado=c.heading;
     if(primeira||!mostra)pontoEu.setLngLat(eu.p).addTo(mapa);
   }
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
-  /* quanto tempo a posição demorou a chegar, se o relógio do aparelho o souber dizer */
-  const velha=quando?(Date.now()-quando)/1000:0;if(mapa)moverCarro(velha>0&&velha<1.5?velha:.1);
+  if(mapa)moverCarro(velha);
   velocidade();avisarMeus();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
@@ -635,12 +683,13 @@ function haCasas(){
 }
 /* a estrada do mapa por baixo do carro */
 let via=null;
+const viasEm=(s,d)=>mapa.queryRenderedFeatures([[s.x-d,s.y-d],[s.x+d,s.y+d]]).filter(f=>f.sourceLayer==="transportation"&&!/path|rail|transit|ferry|pier|track/.test(f.properties.class)).flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.type==="MultiLineString"?f.geometry.coordinates:[]).map(pts=>({pts,classe:f.properties.class,sub:f.properties.subclass,ramo:+f.properties.ramp===1,tunel:f.properties.brunnel==="tunnel"})));
 function viaDoMapa(){
   if(!mapa?.getLayer("rota"))return null;
   if(via&&Date.now()-via.t<(LEVE()?2500:900)&&Math.abs(volta(via.r??0,eu.rumo??0))<25)return via.v;
   const s=mapa.project(eu.p), h=mapa.getContainer();
   if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight||mapa.getZoom()<14)return null;
-  const v=mapa.queryRenderedFeatures([[s.x-40,s.y-40],[s.x+40,s.y+40]]).filter(f=>f.sourceLayer==="transportation"&&!/path|rail|transit|ferry|pier|track/.test(f.properties.class)).flatMap(f=>(f.geometry.type==="LineString"?[f.geometry.coordinates]:f.geometry.type==="MultiLineString"?f.geometry.coordinates:[]).map(pts=>({pts,classe:f.properties.class,sub:f.properties.subclass,ramo:+f.properties.ramp===1})));
+  const v=viasEm(s,40);
   via={t:Date.now(),r:eu.rumo,v:viaAqui(v,eu.p,eu.rumo)||viaAqui(v,eu.p,null)};return via.v;
 }
 const limiteDaLei=v=>emPortugal(eu.p)||emEspanha(eu.p)?limiteGeral(v,haCasas(),!emPortugal(eu.p)):null;
@@ -665,14 +714,15 @@ function velocidade(){
     else{const q=limiteDaLei(aqui);if(q){lim=q;estima=true}}
   }
   /* vermelho sempre que se passa o limite que está à vista, mesmo o estimado; a voz só fala do que é certo */
-  const teu=+def.limite||0, demais=!!(lim&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
+  const teu=+def.limite||0, demais=!eu.cego&&(!!(lim&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu));
+  $("vel").classList.toggle("semgps",!!eu.cego);$("unid").textContent=eu.cego?"sem GPS":"km/h";
   $("kmh").textContent=kmh;$("vel").classList.toggle("tres",kmh>99);$("vel").classList.toggle("demais",demais);
   /* o arco: com limite, três quartos são o limite; sem limite, vai até 160 */
   $("cheio").style.strokeDashoffset=100-100*Math.min(1,kmh/(max0(lim,teu)||160));$("cheio").style.opacity=kmh?1:0;
   $("vel").classList.toggle("comlimite",!!lim);$("limite").hidden=!lim;$("limite").textContent=lim||"";$("limite").classList.toggle("estima",estima);$("limite").setAttribute("aria-label",lim?`Limite ${estima?"provável ":""}${lim}`:"");
   /* a voz avisa uma vez; só volta a avisar depois de abrandar */
   const certo=estima?null:lim, max=certo&&teu?Math.min(certo,teu):certo||teu;
-  const falar=!!(certo&&kmh>certo+ +def.margem)||!!(teu&&kmh>teu);
+  const falar=!eu.cego&&!!(certo&&kmh>certo+ +def.margem)||!eu.cego&&!!(teu&&kmh>teu);
   if(falar&&!passou){passou=true;alertar("avisovel",`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
   else if(max?kmh<=max-2:!demais)passou=false;
 }
@@ -1512,11 +1562,12 @@ $("parar").onclick=terminar;
 function avancar(){
   const v=viagem, c=colar(rota,eu.p,v.em);
   /* saíste do caminho: longe dele ou, mais cedo, um pouco afastado e virado para outro lado. Meia-volta: em cima dele, mas ao contrário */
-  const torto=eu.rumo!=null&&eu.vel>3?Math.abs(volta(c.rumo,eu.rumo)):0;
+  const calma=Date.now()-saiuTunel<8000, torto=!calma&&eu.rumo!=null&&eu.vel>3?Math.abs(volta(c.rumo,eu.rumo)):0;
   /* nas saídas das estradas rápidas vai-se quase a par: conta o ir-se afastando */
-  v.antes=[...(v.antes||[]).slice(-3),c.fora];const afasta=eu.vel>12&&v.antes.length>3&&c.fora-v.antes[0]>6;
-  const fora=c.fora>Math.max(modo==="car"?35:28,eu.prec*1.2)||((torto>32||afasta||v.fora&&c.fora>=v.antes.at(-2))&&c.fora>Math.max(13,eu.prec*1.1)), dito=fora&&(v.fora>=1||v.aPedir);
-  v.fora=fora?v.fora+1:0;v.contra=!fora&&torto>140?(v.contra||0)+1:0;
+  if(!eu.suposto)v.antes=[...(v.antes||[]).slice(-3),c.fora];const afasta=!calma&&eu.vel>12&&v.antes?.length>3&&c.fora-v.antes[0]>6;
+  /* uma posição suposta (sem sinal) não prova que estás no caminho nem fora dele */
+  const fora=eu.suposto?v.fora>0:c.fora>Math.max(calma?75:modo==="car"?35:28,eu.prec*1.2)||!calma&&((torto>32||afasta||v.fora&&c.fora>=v.antes.at(-2))&&c.fora>Math.max(13,eu.prec*1.1)), dito=fora&&(v.fora>=1||v.aPedir);
+  if(!eu.suposto){v.fora=fora?v.fora+1:0;v.contra=!fora&&torto>140?(v.contra||0)+1:0}
   v.ponto=fora||v.contra>1?null:c.ponto;
   if(!fora&&!v.contra&&v.vezes&&Date.now()-v.novo>20000)v.vezes=0;
   if(!fora){v.em=c.em;v.rumo=c.rumo}else if(eu.rumo!=null)v.rumo=eu.rumo;
@@ -1730,7 +1781,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v75", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v76", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
