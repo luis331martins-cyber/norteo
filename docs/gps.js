@@ -20,6 +20,7 @@ const PERCURSO={car:"routed-car/route/v1/driving",foot:"routed-foot/route/v1/foo
 /* Trânsito (só com a chave de cada um): percurso com instruções na API v1, desenho no mapa na Orbis v2 */
 const TT="https://api.tomtom.com/";
 const TT_MAPA=(o,escuro)=>`${TT}maps/orbis/traffic/${o}/raster/tile/{z}/{x}/{y}?apiVersion=2&tileSize=512&style=${escuro?"dark":"light"}&key=${encodeURIComponent(chave)}`;
+const TT_NUMEROS=`${TT}maps/orbis/traffic/flow/vector/tile/{z}/{x}/{y}?apiVersion=2&attributes=${encodeURIComponent("tags(road_category,relative_speed,road_closure,part_of_two_way_road)")}&key=`;
 const LISBOA=[-9.14,38.72];
 
 const $=id=>document.getElementById(id);
@@ -134,13 +135,37 @@ const geo=()=>({type:"FeatureCollection",features:rota?[...(viagem?[]:opcoes).fl
 /* Cores do trânsito em todas as estradas, por baixo do percurso */
 const comTransito=()=>!!(chave&&verTransito);
 let neutras=false;
+/* As cores do trânsito são nossas: o TomTom dá a percentagem da velocidade normal a que se anda.
+   Numa vila, andar a um terço é um semáforo; numa autoestrada é uma fila. Se os números não vierem, ficam os desenhos dele. */
+let numeros={k:"",ok:null};
+async function haNumeros(){
+  if(numeros.k===chave)return;
+  const k=chave;numeros={k,ok:null};
+  try{
+    const r=await fetch((TT_NUMEROS+encodeURIComponent(k)).replace("{z}/{x}/{y}","12/1944/1569"),{signal:AbortSignal.timeout?.(9000)}), t=r.ok?new TextDecoder("latin1").decode(await r.arrayBuffer()):"";
+    if(k!==chave)return;
+    numeros.ok=t.includes("Traffic flow")&&t.includes("relative_speed");
+  }catch{if(k===chave)numeros={k:"",ok:null};return} // sem rede: volta a tentar da próxima vez
+  if(numeros.ok)camadaTransito();
+}
+const depressa=["match",["get","road_category"],["motorway","motorway_link","trunk","trunk_link"],true,false], ritmo=["to-number",["get","relative_speed"],1];
+const corRitmo=(verde,amarelo,laranja,vermelho)=>["case",depressa,["step",ritmo,vermelho,.35,laranja,.55,amarelo,.75,verde],["step",ritmo,vermelho,.2,laranja,.3,amarelo,.6,verde]];
+function camadaNumeros(){
+  mapa.addSource("tt-flow",{type:"vector",tiles:[TT_NUMEROS+encodeURIComponent(chave)],maxzoom:16});
+  const largo=a=>["interpolate",["linear"],["zoom"],8,1.2+a,12,2.4+a,15,5+a,18,11+a], lado=["interpolate",["linear"],["zoom"],...[[11,0],[13,1.4],[15,3],[18,7]].flatMap(([z,d])=>[z,["case",["to-boolean",["get","part_of_two_way_road"]],d,0]])];
+  const comum={type:"line",source:"tt-flow","source-layer":"Traffic flow",filter:["all",["has","relative_speed"],["!",["to-boolean",["get","road_closure"]]]],layout:{"line-cap":"round","line-join":"round","line-sort-key":["-",1,ritmo]}};
+  const e=mapaEscuro(), c=e?corRitmo("#23a866","#d9a514","#e8701a","#e02d1b"):corRitmo("#35c47a","#f5bd1f","#f57c1f","#e8321c"), b=e?corRitmo("#0f5c37","#7d5d07","#86400d","#7d150b"):corRitmo("#1f8f55","#b98a08","#b95508","#a51c0e");
+  mapa.addLayer({...comum,id:"tt-flow-borda",paint:{"line-color":b,"line-width":largo(1.6),"line-offset":lado}},"rota-borda");
+  mapa.addLayer({...comum,id:"tt-flow",paint:{"line-color":c,"line-width":largo(0),"line-offset":lado}},"rota-borda");
+}
 function camadaTransito(){
   if(!mapa?.getLayer("rota"))return;
   if(neutras!==comTransito()){trazerProblemas();return estilo()} // muda a cor das estradas e volta aqui
   for(const o of ["flow","incidents"]){
-    if(mapa.getLayer("tt-"+o))mapa.removeLayer("tt-"+o);
+    for(const l of ["tt-"+o,"tt-"+o+"-borda"])if(mapa.getLayer(l))mapa.removeLayer(l);
     if(mapa.getSource("tt-"+o))mapa.removeSource("tt-"+o);
     if(!chave||!verTransito||o==="incidents"&&!semLista)continue;
+    if(o==="flow"){haNumeros();if(numeros.ok){camadaNumeros();continue}}
     mapa.addSource("tt-"+o,{type:"raster",tiles:[TT_MAPA(o,mapaEscuro())],tileSize:512,maxzoom:18});
     mapa.addLayer({id:"tt-"+o,type:"raster",source:"tt-"+o},"rota-borda");
   }
@@ -1375,7 +1400,7 @@ let queixa=0;
 async function estadoTransito(){
   const d=$("dtt"),k=chave;if(!k){d.textContent="Desligado, falta a chave";return}
   d.textContent="A verificar…";let t;
-  try{const r=await fetch(`${TT}maps/orbis/traffic/flow/raster/tile/12/1944/1569?apiVersion=2&key=${encodeURIComponent(k)}`,{signal:AbortSignal.timeout?.(9000)});t=!r.ok?semTransito(r.status):verTransito?"A funcionar":"A funcionar, mas escondido no mapa"}
+  try{const r=await fetch(`${TT}maps/orbis/traffic/flow/raster/tile/12/1944/1569?apiVersion=2&key=${encodeURIComponent(k)}`,{signal:AbortSignal.timeout?.(9000)});t=!r.ok?semTransito(r.status):verTransito?"A funcionar"+(numeros.ok===false?" (cores do TomTom)":""):"A funcionar, mas escondido no mapa"}
   catch(e){t=navigator.onLine?"O TomTom não respondeu.":"Sem rede para verificar."}
   if(k===chave)d.textContent=t;
 }
@@ -1787,7 +1812,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v77", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v78", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
