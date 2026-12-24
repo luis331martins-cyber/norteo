@@ -8,7 +8,7 @@ Uso: vozes.py pasta_dos_modelos docs/vozes voz [voz ...]
 import json,os,struct,subprocess,sys,unicodedata
 import numpy as np,onnxruntime as ort
 VOZES={'rui':'tugao','ines':'F2','marta':'F4'}
-RITMOS={'normal':1,'devagar':.85,'depressa':1.2}
+RITMOS={'normal':1,'devagar':.85,'lenta':.74} # na app: Depressa, Normal e Devagar
 U='zero um dois três quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezasseis dezassete dezoito dezanove'.split()
 D='- - vinte trinta quarenta cinquenta sessenta setenta oitenta noventa'.split();C='- cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos'.split()
 def num(n):

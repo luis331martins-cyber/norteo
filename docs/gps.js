@@ -1320,8 +1320,15 @@ async function estadoTransito(){
   catch(e){t=navigator.onLine?"O TomTom não respondeu.":"Sem rede para verificar."}
   if(k===chave)d.textContent=t;
 }
-async function pedir(){
+async function pedir(depressa){
   const n=++pediu;
+  /* saíste do caminho: se o TomTom não responder logo, pede-se também ao serviço livre e fica o primeiro que chegar */
+  if(depressa&&modo==="car"&&chave){
+    let t;const tt=pedirTomTom(), livre=new Promise((ok,mal)=>{t=setTimeout(ok,1800);tt.catch(()=>{clearTimeout(t);ok()})}).then(()=>pedirLivre()).then(l=>{l[0].provisoria=true;return l});
+    livre.catch(()=>{});
+    try{const l=await Promise.any([tt,livre]);clearTimeout(t);return n===pediu?l:null}
+    catch(e){if(n!==pediu)return null;throw (e.errors||[]).find(x=>x.message==="caminho")||e}
+  }
   if(modo==="car"&&chave){
     try{const t=await pedirTomTom();return n===pediu?t:null}
     catch(e){
@@ -1338,13 +1345,16 @@ async function pedir(){
 async function pedirLivre(){
   const um=`https://routing.openstreetmap.de/${PERCURSO[modo]}/`, dois=modo==="car"?"https://router.project-osrm.org/route/v1/driving/":um, sitios=`${eu.p.join()};${destino.p.join()}`;
   const fim=new AbortController(), prazo=setTimeout(()=>fim.abort(),25000);
-  const a=async base=>{
-    const r=await fetch(`${base}${sitios}?overview=full&geometries=geojson&steps=true&alternatives=${!viagem||viagem.minha?3:"false"}`,{signal:fim.signal}), j=await r.json().catch(()=>({}));
+  /* em andamento, o caminho novo começa para o lado para onde vais, em vez de te mandar voltar logo para trás */
+  const lado=viagem&&eu.rumo!=null&&eu.vel>3?`&bearings=${Math.round(eu.rumo)%360},60;`:"";
+  const a=async(base,l=lado)=>{
+    const r=await fetch(`${base}${sitios}?overview=full&geometries=geojson&steps=true&alternatives=${!viagem||viagem.minha?3:"false"}${l}`,{signal:fim.signal}), j=await r.json().catch(()=>({}));
+    if(l&&j.code!=="Ok")return a(base,"");
     if(j.code==="NoRoute"||j.code==="NoSegment")throw new Error("caminho");
     if(!r.ok||j.code!=="Ok")throw new Error("servico");
     return j.routes.slice(0,3).map(preparar);
   };
-  const p=a(um), q=new Promise(ok=>{const t=setTimeout(ok,4000);p.then(()=>{},()=>{clearTimeout(t);setTimeout(ok,dois===um?800:0)})}).then(()=>fim.signal.aborted?p:a(dois));
+  const p=a(um), q=new Promise(ok=>{const t=setTimeout(ok,viagem?1500:4000);p.then(()=>{},()=>{clearTimeout(t);setTimeout(ok,dois===um?800:0)})}).then(()=>fim.signal.aborted?p:a(dois));
   try{return await Promise.any([p,q])}
   catch(e){throw (e.errors||[]).find(x=>x.message==="caminho")||new Error("servico")}
   finally{clearTimeout(prazo);fim.abort()}
@@ -1453,8 +1463,8 @@ setTimeout(()=>{if(voz&&gravada())carregar(gravada(),def.ritmo)},4000);
 function doAparelho(t){
   if(!window.speechSynthesis)return;
   const f=new SpeechSynthesisUtterance(falado(t)), v=vozes(), q=v.find(x=>x.id===def.qualvoz)||v[0];
-  f.volume=Math.min(1,+def.volume/60);
-  f.voice=q?.v||null;f.lang=q?.v.lang.replace("_","-")||"pt-PT";f.rate=+def.ritmo||1;
+  f.volume=Math.min(1,+def.volume/50);
+  f.voice=q?.v||null;f.lang=q?.v.lang.replace("_","-")||"pt-PT";f.rate=(+def.ritmo||1)*.88;
   speechSynthesis.cancel();speechSynthesis.speak(f);
 }
 function porVoz(v){voz=v;guardar("voz",v);$("voz").setAttribute("aria-pressed",v);if(v)dizer("Voz ligada",["ligada"],true);else calar()}
@@ -1492,23 +1502,28 @@ function terminar(){
 $("parar").onclick=terminar;
 function avancar(){
   const v=viagem, c=colar(rota,eu.p,v.em);
-  const fora=c.fora>Math.max(modo==="car"?50:35,eu.prec);
-  v.fora=fora?v.fora+1:0;
-  v.ponto=fora?null:c.ponto;
+  /* saíste do caminho: longe dele ou, mais cedo, um pouco afastado e virado para outro lado. Meia-volta: em cima dele, mas ao contrário */
+  const torto=eu.rumo!=null&&eu.vel>3?Math.abs(volta(c.rumo,eu.rumo)):0;
+  /* nas saídas das estradas rápidas vai-se quase a par: conta o ir-se afastando */
+  v.antes=[...(v.antes||[]).slice(-3),c.fora];const afasta=eu.vel>12&&v.antes.length>3&&c.fora-v.antes[0]>6;
+  const fora=c.fora>Math.max(modo==="car"?35:28,eu.prec*1.2)||((torto>32||afasta||v.fora&&c.fora>=v.antes.at(-2))&&c.fora>Math.max(13,eu.prec*1.1)), dito=fora&&(v.fora>=1||v.aPedir);
+  v.fora=fora?v.fora+1:0;v.contra=!fora&&torto>140?(v.contra||0)+1:0;
+  v.ponto=fora||v.contra>1?null:c.ponto;
+  if(!fora&&!v.contra&&v.vezes&&Date.now()-v.novo>20000)v.vezes=0;
   if(!fora){v.em=c.em;v.rumo=c.rumo}else if(eu.rumo!=null)v.rumo=eu.rumo;
-  if(v.fora>=3&&!v.aPedir&&Date.now()-v.novo>10000)refazer(v);
+  if((v.fora>=2||v.contra>=3)&&!v.aPedir&&Date.now()-v.novo>(v.espera??10000))refazer(v);
   const g=progresso(rota,v.em??c.em);
   if(!fora&&g.faltaDist<25){terminar();aviso("Chegaste ao destino.",7000);dizer("Chegaste ao destino",["chegaste"]);return}
   if(!fora){anunciar(v,g);avisarTransito(v)}
   /* De 3 em 3 minutos volta a pedir o melhor caminho com o trânsito do momento */
-  if(rota.transito&&!fora&&!v.aPedir&&Date.now()-v.novo>18e4)refazer(v,true);
+  if((rota.transito||rota.provisoria)&&!fora&&!v.aPedir&&Date.now()-v.novo>(rota.provisoria?15e3:18e4))refazer(v,true);
   /* a barra da manobra enche desde que ela passou a ser a próxima (no máximo, o último quilómetro) */
   if(v.de!==g.prox){v.de=g.prox;v.deDist=Math.max(60,Math.min(1000,g.ate))}
-  $("manobra").style.setProperty("--anda",fora?0:Math.max(0,Math.min(1,1-g.ate/v.deDist)).toFixed(3));
-  const ic=fora?["recalcula"]:[g.prox.seta,g.prox.saida];
+  $("manobra").style.setProperty("--anda",dito?0:Math.max(0,Math.min(1,1-g.ate/v.deDist)).toFixed(3));
+  const ic=dito?["recalcula"]:[g.prox.seta,g.prox.saida];
   if($("mseta").dataset.i!==String(ic)){$("mseta").dataset.i=String(ic);$("mseta").innerHTML=icone(...ic)}
-  $("mdist").textContent=fora?"Fora do percurso":metros(g.ate);
-  $("mtexto").textContent=fora?(v.aPedir?"A calcular outro caminho…":"Volta à linha azul ou continua"):g.prox.texto;
+  $("mdist").textContent=dito?"Fora do percurso":metros(g.ate);
+  $("mtexto").textContent=dito?(v.aPedir?"A calcular outro caminho…":"Volta à linha azul ou continua"):g.prox.texto;
   $("vtempo").textContent=new Date(Date.now()+g.faltaTempo*1000).toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"});
   $("vresto").textContent=`${tempo(g.faltaTempo)}, ${metros(g.faltaDist)}`;
 }
@@ -1524,13 +1539,15 @@ function avisarTransito(v){
 }
 async function refazer(v,calado){
   v.aPedir=true;v.novo=Date.now();
+  /* pode voltar a calcular daqui a 4 segundos; se for preciso muitas vezes seguidas, vai espaçando */
+  if(!calado){v.vezes=(v.vezes||0)+1;v.espera=[4000,4000,6000,10000][Math.min(v.vezes-1,3)]}
   try{
-    const l=await pedir();let r=l&&l[0];
+    const l=await pedir(!calado);let r=l&&l[0];
     /* se escolheste outro trajeto, atualizar o trânsito não te muda de caminho; se saíste dele, começa-se de novo */
     if(l&&v.minha){if(calado){const n=l.map(x=>parecida(rota,x)), k=n.indexOf(Math.max(...n));r=n[k]>=.8?l[k]:null}else v.minha=false}
-    if(r&&viagem===v){rota=r;opcoes=[r];v.em=null;v.fora=0;if(calado&&v.dito)v.dito={...v.dito,texto:v.dito.p.texto};desenhar();avancar();camara()}}
+    if(r&&viagem===v){rota=r;opcoes=[r];v.em=null;v.fora=0;v.contra=0;v.antes=[];if(calado&&v.dito)v.dito={...v.dito,texto:v.dito.p.texto};desenhar();avancar();camara()}}
   catch(e){if(viagem===v&&!calado)aviso("Não consegui recalcular. Tento outra vez a seguir.")}
-  finally{v.aPedir=false}
+  finally{v.aPedir=false;if(!calado)v.novo=Date.now()}
 }
 
 /* ---------- definições ---------- */
@@ -1700,7 +1717,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v72", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v73", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

@@ -1,6 +1,7 @@
 /* Vozes do Norteo: frases já gravadas (ferramentas/vozes.py), iguais em qualquer aparelho. Cada voz é um ficheiro com as frases todas em MP3. */
 export const GRAVADAS={rui:["Rui","homem"],ines:["Inês","mulher"],marta:["Marta","mulher"]};
-const RITMO={"0.85":"devagar","1":"normal","1.2":"depressa"};
+/* o ritmo normal é a gravação a 85 %: a conduzir, mais depressa custava a perceber */
+const RITMO={"0.85":"lenta","1":"devagar","1.2":"normal"};
 const guardadas=new Map();
 let ctx=null, vez=0, atocar=[];
 /* o iPhone só deixa haver som depois de um toque */
@@ -9,7 +10,7 @@ export function acordar(){
   try{ctx||=new C();if(ctx.state!=="running")ctx.resume().catch(()=>{})}catch(e){}
 }
 export function carregar(voz,ritmo){
-  const k=`${voz}-${RITMO[ritmo]||"normal"}`;let v=guardadas.get(k);
+  const k=`${voz}-${RITMO[ritmo]||"devagar"}`;let v=guardadas.get(k);
   if(!v){
     v={pronta:null};guardadas.set(k,v);
     v.vem=fetch(`vozes/${k}.bin`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true);return v.pronta={b,i:JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),de:4+n,feitas:new Map()}});
@@ -25,16 +26,19 @@ const abre=(v,k)=>{
 /* no rádio, o setup (1.5 ou mais) pede ao Android para baixar a música enquanto se fala */
 const baixar=sim=>{try{if(!window.AndroidVoz?.baixar)return false;window.AndroidVoz.baixar(sim);return true}catch(e){return false}};
 /* No iPhone, com o botão de silêncio ligado, só o tipo "playback" se ouve. Mas pode parar a música: usa-se só enquanto se fala, e a seguir larga-se o som para ela voltar. */
-/* Mais alto do que a gravação, com um limitador para não distorcer: 30 é o som original e 100 é mais de três vezes */
-let saida=null;
-function sair(volume){
-  if(!saida){
-    const g=ctx.createGain(), c=ctx.createDynamicsCompressor();
-    c.threshold.value=-8;c.knee.value=4;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;
-    g.connect(c);c.connect(ctx.destination);saida=g;
-  }
-  saida.gain.value=Math.max(.05,volume/30);return saida;
+/* Para se ouvir por cima do barulho do carro: tira os graves que só gastam força, realça a zona da voz, iguala o que é baixo e o que é alto,
+   e só depois sobe. No fim, um limitador suave, para nunca estalar. */
+export function reforco(c,volume){
+  const n=(t,o)=>{const x=c.createBiquadFilter();x.type=t;for(const k in o)x[k].value=o[k];return x};
+  const comp=(l,r,j,a,s)=>{const x=c.createDynamicsCompressor();x.threshold.value=l;x.ratio.value=r;x.knee.value=j;x.attack.value=a;x.release.value=s;return x};
+  const corte=c.createWaveShaper(), k=new Float32Array(4097);for(let i=0;i<4097;i++)k[i]=.96*Math.tanh((i/2048-1)*4);corte.curve=k;corte.oversample="2x";
+  const forca=c.createGain(), sai=c.createGain(), p=[n("highpass",{frequency:140,Q:.7}),n("peaking",{frequency:2600,Q:.7,gain:4}),comp(-26,4,8,.004,.15),forca,corte,sai];
+  p.forEach((x,i)=>p[i+1]&&x.connect(p[i+1]));sai.connect(c.destination);
+  /* até 70 sobe o som; daí para cima aperta-se mais a voz, que já não cabe mais alto */
+  return {entra:p[0],volume:v=>{forca.gain.value=.9*Math.pow(10,Math.max(0,v-70)/30*.2);sai.gain.value=Math.pow(10,-Math.max(0,70-v)/60*.9)}};
 }
+let saida=null;
+function sair(volume){saida||=reforco(ctx,volume);saida.volume(volume);return saida.entra}
 let solta=null;
 const largar=()=>{const f=solta;solta=null;f?.()};
 function pegar(silencio){
@@ -55,7 +59,8 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70){
     /* baixa a música enquanto fala, onde o iPhone o permite */
     pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);
-    atocar=sons.map(b=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(sair(volume));f.start(t);t+=b.duration;return f});
+    /* uma pausa curta depois da distância, para dar tempo de perceber */
+    atocar=sons.map((b,i)=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(sair(volume));f.start(t);t+=b.duration+(/^d\d/.test(frases[i])?.2:.09);return f});
     atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);largar()}};
     return true;
   }catch(e){return eu!==vez}
