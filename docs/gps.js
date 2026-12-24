@@ -1,5 +1,6 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
 import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar} from "./vozes.js";
+import {aprender,parado,pedirSensor,estadoSensor} from "./movimento.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
 import * as radares from "./radares.js";
@@ -604,8 +605,8 @@ function tunelAqui(p,r){
   const s=mapa.project(p), h=mapa.getContainer();if(s.x<0||s.y<0||s.x>h.clientWidth||s.y>h.clientHeight)return false;
   return !!viaAqui(viasEm(s,60).filter(v=>v.tunel),p,r);
 }
-/* quanto tempo se pode andar sem sinal: nos túneis até 4 minutos, fora deles só meio */
-const prazo=()=>sem?.tunel?24e4:3e4;
+/* quanto tempo se pode andar sem sinal: nos túneis até 4 minutos, fora deles só meio. O tempo parado não conta, até 20 minutos */
+const prazo=()=>(sem?.tunel?24e4:3e4)+Math.min(12e5,sem?.quieto||0);
 function suspeita(c,t){
   if(!boa||boa.v<4)return false;
   const p=[c.longitude,c.latitude], idade=(t-boa.t)/1000;if(t-boa.t>prazo())return false;
@@ -624,17 +625,21 @@ function suspeita(c,t){
 function semSinal(){
   if(!eu||!boa||boa.v<4||document.hidden)return;
   const t=Date.now(), idade=t-boa.t;if(idade<2400||sem&&t-sem.t<950)return;
-  if(!sem)sem={t:boa.t,p:boa.p,r:boa.r,em:viagem?.em??null,tunel:false};
+  if(!sem)sem={t:boa.t,p:boa.p,r:boa.r,v:boa.v,quieto:0,tunel:false};
   if(tunelAqui(sem.p,sem.r))sem.tunel=true;
   if(idade>prazo()){if(!sem.fim){sem.fim=true;eu={...eu,vel:0,rumo:null};velocidade()}return}
-  const d=boa.v*Math.min(3,(t-sem.t)/1000);sem.t=t;
+  const dt=Math.min(3,(t-sem.t)/1000);
+  /* o sensor sentiu que o carro parou: fica quieto; ao arrancar, ganha velocidade aos poucos */
+  if(parado()){sem.quieto+=t-sem.t;sem.t=t;sem.v=0;aplicar({longitude:sem.p[0],latitude:sem.p[1],accuracy:12,speed:0,heading:null},0,true,true);return}
+  sem.v=Math.min(boa.v,sem.v+dt*1.8);
+  const d=sem.v*dt;sem.t=t;
   if(viagem&&rota?.cum&&viagem.em!=null&&!viagem.fora&&!viagem.contra){const em=Math.min(rota.cum.at(-1)-40,viagem.em+d);if(em<=viagem.em)return;const q=sitioEm(rota,em);sem.p=q.p;sem.r=q.rumo}
   else{
     sem.p=mais(sem.p,d,sem.r);
     const s=mapa?.getLayer("rota")&&mapa.project(sem.p), l=s?viasEm(s,60):[], v=viaAqui(sem.tunel?l.filter(x=>x.tunel):l,sem.p,sem.r);
     if(v){const cum=[0];for(let i=1;i<v.pts.length;i++)cum.push(cum[i-1]+dist(v.pts[i-1],v.pts[i]));const q=colar({pts:v.pts,cum},sem.p);if(q.fora<25){sem.p=q.ponto;sem.r=Math.abs(volta(sem.r,q.rumo))>90?(q.rumo+180)%360:q.rumo}}
   }
-  aplicar({longitude:sem.p[0],latitude:sem.p[1],accuracy:12,speed:boa.v,heading:sem.r},0,idade>3800,true);
+  aplicar({longitude:sem.p[0],latitude:sem.p[1],accuracy:12,speed:sem.v,heading:sem.r},0,idade>3800,true);
 }
 setInterval(semSinal,250);
 let antes=null;
@@ -651,6 +656,7 @@ function posicao({coords:c0,timestamp:quando}){
   /* quanto tempo a posição demorou a chegar, se o relógio do aparelho o souber dizer */
   const velha=quando?(Date.now()-quando)/1000:0;
   aplicar(c,velha>0&&velha<1.5?velha:.1);
+  aprender(eu.vel);
   boa={p:eu.p,t:Date.now(),v:eu.vel,r:eu.rumo??virado,prec:eu.prec};
 }
 function aplicar(c,velha,cego=false,suposto=false){
@@ -1549,7 +1555,7 @@ $("seguir").onclick=()=>{
   $("aviso").hidden=true;document.body.classList.add("emviagem");numerosDaViagem();
   $("painel").hidden=$("topo").hidden=true;$("manobra").hidden=$("viagem").hidden=false;
   dizer(`A caminho de ${destino.nome}. ${rota.passos[0].texto}`,["acaminho",...manobra(rota.passos[0])]); // no toque, senão o iPhone não deixa falar
-  avancar();velocidade();if(viagem){porCentrar(true);ecraLigado()}
+  pedirSensor();avancar();velocidade();if(viagem){porCentrar(true);ecraLigado()}
 };
 function terminar(){
   document.body.classList.remove("emviagem");
@@ -1654,7 +1660,7 @@ function encherBonecos(){
   $("cores").replaceChildren(...Object.entries(CORES).map(([k,[n,c]])=>{const b=el("button"),i=el("i");i.style.background=c;b.append(i);b.dataset.cb=k;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",def.corBoneco===k);return b}));
 }
 let mudouRota=false;
-$("abredef").onclick=()=>{$("lista").hidden=true;mudouRota=false;encherDef();encherBonecos();$("definicoes").showModal();$("definicoes").scrollTop=0};
+$("abredef").onclick=()=>{$("lista").hidden=true;mudouRota=false;encherDef();$("nsensor").textContent={nada:"Sem sensor de movimento: nos túneis, a app não sabe se paraste.",aprender:"Sensor de movimento: a aprender como o carro treme.",pronto:"Sensor de movimento pronto: nos túneis, percebe se paraste."}[estadoSensor()];encherBonecos();$("definicoes").showModal();$("definicoes").scrollTop=0};
 $("fdef").onclick=()=>$("definicoes").close();
 /* tocar fora também fecha */
 $("definicoes").addEventListener("click",e=>{if(e.target!==$("definicoes"))return;const r=e.target.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)e.target.close()});
@@ -1781,7 +1787,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v76", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v77", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
