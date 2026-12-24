@@ -39,6 +39,28 @@ export function reforco(c,volume){
 }
 let saida=null;
 function sair(volume){saida||=reforco(ctx,volume);saida.volume(volume);return saida.entra}
+/* Apitos: dois toques agudos para a velocidade; "tlim-tlom" para radares e outros alertas. Cada nota: [quando, Hz, duração] */
+const APITOS={vel:[[0,1250,.13],[.21,1250,.13]],alerta:[[0,1320,.2],[.2,990,.38]]};
+const DURA={vel:.4,alerta:.62};
+function notas(c,tipo,volume,t,para){
+  const g=c.createGain();g.gain.value=.75*Math.pow(10,-Math.max(0,70-volume)/60*.9)*(1+Math.max(0,volume-70)/100);g.connect(para);
+  return APITOS[tipo].map(([q,hz,d])=>{
+    const o=c.createOscillator(), e=c.createGain(), a=t+q;o.type="triangle";o.frequency.value=hz;
+    e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(1,a+.008);e.gain.setValueAtTime(1,a+d*(tipo==="vel"?.8:.15));e.gain.linearRampToValueAtTime(0,a+d);
+    o.connect(e);e.connect(g);o.start(a);o.stop(a+d+.02);return o});
+}
+/* Só o apito. Não corta a instrução que esteja a ser dita. */
+export async function apitar(tipo,volume=70,silencio){
+  acordar();if(!ctx)return false;
+  try{
+    if(ctx.state!=="running")await Promise.race([ctx.resume(),new Promise(ok=>setTimeout(ok,600))]);
+    if(ctx.state!=="running")return false;
+    const so=!atocar.length, eu=vez;if(so)pegar(silencio);
+    const l=notas(ctx,tipo,volume,ctx.currentTime+(so&&baixar(true)?.25:.03),ctx.destination);
+    l.at(-1).onended=()=>{if(so&&eu===vez&&!atocar.length){baixar(false);largar()}};
+    return true;
+  }catch(e){return false}
+}
 let solta=null;
 const largar=()=>{const f=solta;solta=null;f?.()};
 function pegar(silencio){
@@ -48,7 +70,7 @@ function pegar(silencio){
 }
 export function calarGravada(fica){if(!fica)largar();vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
-export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70){
+export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bip){
   calarGravada(true);const eu=vez;acordar();if(!ctx)return false;
   const c=carregar(voz,ritmo);
   try{
@@ -60,7 +82,9 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70){
     pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);
     /* uma pausa curta depois da distância, para dar tempo de perceber */
+    const bips=bip?notas(ctx,bip,volume,t,ctx.destination):[];if(bip)t+=DURA[bip]+.08;
     atocar=sons.map((b,i)=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(sair(volume));f.start(t);t+=b.duration+(/^d\d/.test(frases[i])?.2:.09);return f});
+    atocar.unshift(...bips);
     atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);largar()}};
     return true;
   }catch(e){return eu!==vez}

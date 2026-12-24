@@ -1,5 +1,5 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
-import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora} from "./vozes.js";
+import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar} from "./vozes.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
 import * as radares from "./radares.js";
@@ -49,11 +49,12 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
-const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",volume:"70",ritmo:"1",vel:true,limites:true,margem:"0",vozvel:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",volume:"70",ritmo:"1",vel:true,limites:true,margem:"0",avisovel:"voz",avisoale:"voz",limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* Espanha passou a ter lista própria: junta-se uma vez a quem só tinha Portugal */
 if(!def.comEspanha){def.comEspanha=true;if(def.paises.join()==="PT")def.paises=["PT","ES"]}
 if(!def.qualvoz)def.qualvoz=DEF.qualvoz;
+if(def.vozvel===false)def.avisovel="nada";delete def.vozvel; // antes só havia ligado e desligado
 /* a bolinha era a escolha de origem antes de haver bonecos em 3D */
 if(!ler("tres",false)){guardar("tres",true);if(def.boneco==="bolinha"){def.boneco="carro";guardar("definicoes",def)}}
 /* Automático: de noite quando o sol está abaixo do horizonte, no sítio onde estás (erro de poucos minutos) */
@@ -672,7 +673,7 @@ function velocidade(){
   /* a voz avisa uma vez; só volta a avisar depois de abrandar */
   const certo=estima?null:lim, max=certo&&teu?Math.min(certo,teu):certo||teu;
   const falar=!!(certo&&kmh>certo+ +def.margem)||!!(teu&&kmh>teu);
-  if(falar&&!passou){passou=true;if(def.vozvel)dizer(`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
+  if(falar&&!passou){passou=true;alertar("avisovel",`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
   else if(max?kmh<=max-2:!demais)passou=false;
 }
 
@@ -1070,7 +1071,7 @@ function avisarMeus(){
     const d=dist(eu.p,a.p), c=chaveDe(a), pol=a.tipo==="policia", longe=pol?Math.max(400,perto*1.6):perto;
     if(d>longe*2){if(ditos.get(c)<Date.now())ditos.delete(c);continue}
     if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,a.p),eu.rumo)>40||(!pol&&a.rumo!=null&&desvio(a.rumo,eu.rumo)>60))continue;
-    ditos.set(c,Date.now()+6e4);aviso(`${TIPOS[a.tipo][0]} a ${metros(d)}`,7000);dizer(`${TIPOS[a.tipo][1]} daqui a ${metrosFalados(d)}`,[a.tipo,daqui(d)]);return;
+    ditos.set(c,Date.now()+6e4);aviso(`${TIPOS[a.tipo][0]} a ${metros(d)}`,7000);alertar("avisoale",`${TIPOS[a.tipo][1]} daqui a ${metrosFalados(d)}`,[a.tipo,daqui(d)]);return;
   }
   avisarRadar(seus);
 }
@@ -1086,8 +1087,8 @@ function avisarRadar(seus){
     if(d>longe||d<15||ditos.has(c)||desvio(rumo(eu.p,r.p),eu.rumo)>(zona?45:30)||!radares.paraMim(r,eu.rumo)||seus.some(a=>a.tipo==="radar"&&dist(a.p,r.p)<120))continue;
     ditos.set(c,Date.now()+6e4);
     if(r.m){const km=(r.m/1000).toLocaleString("pt-PT",{maximumFractionDigits:1});
-      aviso(`Velocidade média: ${r.e}, ${km} km, limite ${r.v}`,9000);dizer(zona?`Zona de velocidade média na ${r.e}. O limite é ${r.v}`:`Radar de velocidade média daqui a ${metrosFalados(d)}, durante ${km} quilómetros. O limite é ${r.v}`,zona?["zona",...limite(r.v)]:["media",daqui(d),...limite(r.v)]);return}
-    aviso(`Radar a ${metros(d)}${r.v?`, limite ${r.v}`:""}`,8000);dizer(`Radar daqui a ${metrosFalados(d)}${r.v?`. O limite é ${r.v}`:""}`,["radar",daqui(d),...limite(r.v)]);return;
+      aviso(`Velocidade média: ${r.e}, ${km} km, limite ${r.v}`,9000);alertar("avisoale",zona?`Zona de velocidade média na ${r.e}. O limite é ${r.v}`:`Radar de velocidade média daqui a ${metrosFalados(d)}, durante ${km} quilómetros. O limite é ${r.v}`,zona?["zona",...limite(r.v)]:["media",daqui(d),...limite(r.v)]);return}
+    aviso(`Radar a ${metros(d)}${r.v?`, limite ${r.v}`:""}`,8000);alertar("avisoale",`Radar daqui a ${metrosFalados(d)}${r.v?`. O limite é ${r.v}`:""}`,["radar",daqui(d),...limite(r.v)]);return;
   }
 }
 async function radaresNoMapa(){
@@ -1161,7 +1162,7 @@ function receberAvisos(l){
   daCasa=l;pintarMarcas();
   /* os que chegam de novo de outro aparelho, a menos de 15 km, dizem-se logo */
   for(const a of l){
-    if(conhecidos&&!conhecidos.has(a.id)&&!a.meu&&eu&&dist(eu.p,a.p)<15000){const d=dist(eu.p,a.p);aviso(`Marcaram ${TIPOS[a.tipo]?.[0].toLowerCase()||"um aviso"} a ${metros(d)} daqui`,8000);dizer(`Marcaram polícia a ${metrosFalados(d)} daqui`,["marcaram",daqui(d)])}
+    if(conhecidos&&!conhecidos.has(a.id)&&!a.meu&&eu&&dist(eu.p,a.p)<15000){const d=dist(eu.p,a.p);aviso(`Marcaram ${TIPOS[a.tipo]?.[0].toLowerCase()||"um aviso"} a ${metros(d)} daqui`,8000);alertar("avisoale",`Marcaram polícia a ${metrosFalados(d)} daqui`,["marcaram",daqui(d)])}
     if(a.meu&&!ditos.has(a.id)&&Date.now()-a.t<6e4)ditos.set(a.id,Date.now()+3e5);
   }
   conhecidos=new Set(l.map(a=>a.id));
@@ -1450,11 +1451,17 @@ function encherVozes(){
 window.speechSynthesis?.addEventListener?.("voiceschanged",()=>{if($("definicoes").open)encherVozes()});
 const gravada=()=>{const g=/^g:(\w+)$/.exec(def.qualvoz)?.[1];return GRAVADAS[g]?g:null};
 /* t: a frase toda, para a voz do aparelho; frases: as gravações que dizem o mesmo */
-async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio){
+async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio,bip){
   if(!voz)return;
   const g=gravada();
-  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume)||!voz)return}
+  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume,bip)||!voz)return}
+  if(bip&&await apitar(bip,+def.volume,silencio)){setTimeout(()=>{if(voz)doAparelho(t)},750);return}
   doAparelho(t);
+}
+/* Alertas: k diz qual das escolhas vale (velocidade, ou radares e o resto). O botão do altifalante cala tudo. */
+function alertar(k,t,frases,espera,silencio=SO==="ios"&&def.silencio){
+  const m=def[k], bip=k==="avisovel"?"vel":"alerta";if(!voz||m==="nada")return;
+  return m==="apito"?apitar(bip,+def.volume,silencio):dizer(t,frases,espera,silencio,m==="ambos"?bip:undefined);
 }
 /* aqui foste tu que pediste: ouve-se mesmo em silêncio */
 function exemplo(){return dizer("Daqui a 200 metros, vira à direita",["d200","vira-dir"],true,SO==="ios")}
@@ -1537,7 +1544,7 @@ function avisarTransito(v){
   (v.vistos??=[]).push(rota.pts[t.de]);
   const a=t.atraso>=60?`, mais ${tempo(t.atraso)}`:"";
   aviso(`${nomeTransito(t)} daqui a ${metros(t.em-v.em)}${a}`,8000);
-  dizer(`${nomeTransito(t)} daqui a ${metrosFalados(t.em-v.em)}${a.replace("min","minutos")}`,[{JAM:"transito",ROAD_WORK:"obras",ROAD_CLOSURE:"cortada"}[t.tipo]||"demora",daqui(t.em-v.em),...demora(t.atraso)]);
+  alertar("avisoale",`${nomeTransito(t)} daqui a ${metrosFalados(t.em-v.em)}${a.replace("min","minutos")}`,[{JAM:"transito",ROAD_WORK:"obras",ROAD_CLOSURE:"cortada"}[t.tipo]||"demora",daqui(t.em-v.em),...demora(t.atraso)]);
 }
 async function refazer(v,calado){
   v.aPedir=true;v.novo=Date.now();
@@ -1614,6 +1621,10 @@ $("definicoes").onchange=e=>{
   if(k==="predios"){if(def.predios)def.leve=false;guardar("definicoes",def);aplicarLeve()}
   if(k==="leve")aplicarLeve();
   if((k==="qualvoz"||k==="ritmo"||k==="volume")&&voz){exemplo();encherVozes()}
+  if(k==="avisovel"||k==="avisoale"){
+    if(!voz)aviso("O som está desligado no altifalante. Liga-o para ouvires os alertas.");
+    else k==="avisovel"?alertar(k,"Atenção, o limite é 50",["atencao","lim50"],true,SO==="ios"):alertar(k,"Radar daqui a 200 metros",["radar","a200"],true,SO==="ios");
+  }
   if(k==="portas")estilo();
   if(k==="radares"){radaresNoMapa();if(eu&&def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}})}
   if(["portagens","autoestradas","barcos"].includes(k))mudouRota=true;
@@ -1719,7 +1730,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v74", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v75", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
