@@ -558,6 +558,16 @@ function camara(){
       padding:largo.matches?{top:h*.35,bottom:0,left:mini?0:$("topo").offsetWidth,right:0}:{top:(h-baixo)*.42,bottom:baixo,left:0,right:0}});
   }
 }
+/* abertura: sai mal o mapa esteja desenhado, ao tocar, ou ao fim de 3,5 segundos para não te prender */
+{
+  const ab=$("abertura"), t0=performance.now();let r;
+  const sai=()=>{clearInterval(r);if(!ab||ab.classList.contains("sai"))return;ab.classList.add("sai");setTimeout(()=>ab.remove(),500)};
+  if(ab){
+    ab.onclick=sai;
+    if(!mapa)sai();
+    r=setInterval(()=>{let feito=false;try{feito=mapa.getStyle().layers.length>1&&mapa.isStyleLoaded()&&mapa.areTilesLoaded()}catch{}if(feito||performance.now()-t0>3500)sai()},150);
+  }
+}
 /* bússola: vive no velocímetro e aponta sempre o norte. O botão de cima só aparece a quem desligou a velocidade */
 const agulha=()=>{const t=`rotate(${Math.round(-mapa.getBearing()*2)/2||0}deg)`;if($("agulha").style.transform===t)return;$("agulha").style.transform=t;$("bussola").firstElementChild.style.transform=t};
 if(mapa){mapa.on("rotate",agulha);agulha()}
@@ -1690,7 +1700,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v71", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v72", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
