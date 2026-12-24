@@ -663,15 +663,17 @@ function velocidade(){
     else if(ultimoLim&&Date.now()-ultimoLim.t<4000)lim=ultimoLim.v;
     else{const q=limiteDaLei(aqui);if(q){lim=q;estima=true}}
   }
-  const teu=+def.limite||0, demais=!!(lim&&!estima&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
+  /* vermelho sempre que se passa o limite que está à vista, mesmo o estimado; a voz só fala do que é certo */
+  const teu=+def.limite||0, demais=!!(lim&&kmh>lim+ +def.margem)||!!(teu&&kmh>teu);
   $("kmh").textContent=kmh;$("vel").classList.toggle("tres",kmh>99);$("vel").classList.toggle("demais",demais);
   /* o arco: com limite, três quartos são o limite; sem limite, vai até 160 */
   $("cheio").style.strokeDashoffset=100-100*Math.min(1,kmh/(max0(lim,teu)||160));$("cheio").style.opacity=kmh?1:0;
   $("vel").classList.toggle("comlimite",!!lim);$("limite").hidden=!lim;$("limite").textContent=lim||"";$("limite").classList.toggle("estima",estima);$("limite").setAttribute("aria-label",lim?`Limite ${estima?"provável ":""}${lim}`:"");
   /* a voz avisa uma vez; só volta a avisar depois de abrandar */
   const certo=estima?null:lim, max=certo&&teu?Math.min(certo,teu):certo||teu;
-  if(demais&&!passou){passou=true;if(def.vozvel)dizer(`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
-  else if(!max||kmh<=max-2)passou=false;
+  const falar=!!(certo&&kmh>certo+ +def.margem)||!!(teu&&kmh>teu);
+  if(falar&&!passou){passou=true;if(def.vozvel)dizer(`Atenção, o limite é ${max}`,["atencao",...limite(max)])}
+  else if(max?kmh<=max-2:!demais)passou=false;
 }
 
 /* ---------- pesquisa ---------- */
@@ -1717,7 +1719,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v73", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v74", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
