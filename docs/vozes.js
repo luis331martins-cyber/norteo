@@ -62,14 +62,28 @@ export function reforco(c,volume){
 }
 let saida=null;
 function sair(volume){saida||=reforco(ctx,volume);saida.volume(volume);return saida.entra}
-/* Apitos: dois toques agudos para a velocidade; "tlim-tlom" para radares e outros alertas. Cada nota: [quando, Hz, duração] */
-const APITOS={vel:[[0,1250,.13],[.21,1250,.13]],alerta:[[0,1320,.2],[.2,990,.38]]};
-const DURA={vel:.4,alerta:.62};
-function notas(c,tipo,volume,t,para){
+/* Sons dos alertas, feitos na hora. Cada nota: [quando, Hz, duração, onda, Hz no fim, "fica"=som cheio até ao fim]. A última nota é a que acaba mais tarde. */
+export const SONS={
+  toques:["Dois toques",[[0,1250,.13,"triangle",0,1],[.21,1250,.13,"triangle",0,1]]],
+  tlim:["Tlim-tlom",[[0,1320,.2,"triangle"],[.2,990,.38,"triangle"]]],
+  rapido:["Três toques rápidos",[[0,1650,.07,"triangle",0,1],[.12,1650,.07,"triangle",0,1],[.24,1650,.07,"triangle",0,1]]],
+  sino:["Campainha",[[0,3140,.35,"sine"],[0,1570,.8,"triangle"]]],
+  subir:["A subir",[[0,880,.12,"triangle",0,1],[.13,1175,.12,"triangle",0,1],[.26,1568,.3,"triangle"]]],
+  sonar:["Sonar",[[0,1100,.75,"triangle",900]]],
+  sirene:["Sirene",[[0,750,.26,"triangle",1500,1],[.27,1500,.26,"triangle",750,1],[.54,750,.26,"triangle",1500,1]]],
+  buzina:["Buzina",[[0,466,.16,"square",0,1],[.24,466,.3,"square",0,1]]]
+};
+const som=t=>(Object.hasOwn(SONS,t)?SONS[t]:SONS.toques)[1];
+export const duraSom=t=>{const [q,,d]=som(t).at(-1);return q+d};
+/* para uma instrução não ser cortada por um alerta que pode esperar um segundo */
+export const aFalar=()=>atocar.length>0||!!window.speechSynthesis?.speaking;
+export function notas(c,tipo,volume,t,para){
   const g=c.createGain();g.gain.value=.75*Math.pow(10,-Math.max(0,70-volume)/60*.9)*(1+Math.max(0,volume-70)/100);g.connect(para);
-  return APITOS[tipo].map(([q,hz,d])=>{
-    const o=c.createOscillator(), e=c.createGain(), a=t+q;o.type="triangle";o.frequency.value=hz;
-    e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(1,a+.008);e.gain.setValueAtTime(1,a+d*(tipo==="vel"?.8:.15));e.gain.linearRampToValueAtTime(0,a+d);
+  const junto=som(tipo)[1]?.[0]===0; /* duas notas ao mesmo tempo: mais baixas, para não estalar */
+  return som(tipo).map(([q,hz,d,onda,fim,fica])=>{
+    const o=c.createOscillator(), e=c.createGain(), a=t+q, f=onda==="square"?.5:junto?.6:1;o.type=onda;o.frequency.value=hz;o.frequency.setValueAtTime(hz,a);
+    if(fim)o.frequency.linearRampToValueAtTime(fim,a+d);
+    e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(f,a+.008);e.gain.setValueAtTime(f,a+d*(fica?.8:.15));e.gain.linearRampToValueAtTime(0,a+d);
     o.connect(e);e.connect(g);o.start(a);o.stop(a+d+.02);return o});
 }
 /* Só o apito. Não corta a instrução que esteja a ser dita. */
@@ -116,7 +130,7 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bi
     pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);
     /* uma pausa curta depois da distância, para dar tempo de perceber */
-    const bips=bip?notas(ctx,bip,volume,t,ctx.destination):[];if(bip)t+=DURA[bip]+.08;
+    const bips=bip?notas(ctx,bip,volume,t,ctx.destination):[];if(bip)t+=duraSom(bip)+.08;
     atocar=sons.map((b,i)=>{const f=ctx.createBufferSource();f.buffer=b;f.connect(sair(volume));f.start(t);t+=b.duration+(/^d\d/.test(frases[i])?.2:.09);return f});
     atocar.unshift(...bips);
     atocar.at(-1).onended=()=>{if(eu===vez){atocar=[];baixar(false);largar()}};
@@ -124,7 +138,7 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bi
   }catch(e){return eu!==vez}
 }
 /* ---------- que frases dizer ---------- */
-const longe=m=>m<950?String(Math.max(50,Math.round(m/50)*50)):`${Math.round(m/500)/2}km`;
+const longe=m=>m<925?String(Math.max(50,Math.round(m/50)*50)):`${Math.round(m/500)/2}km`;
 export const daqui=m=>"a"+longe(m), daquiA=m=>"d"+longe(m);
 /* "… (A 1)", "… na N10 …": a primeira estrada com número, sem contar a direção */
 export function estrada(t){

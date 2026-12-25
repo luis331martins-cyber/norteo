@@ -446,23 +446,25 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
     <label class="op"><span>Instruções por voz</span><input type="checkbox" id="dvoz"></label>
     <label class="op"><span>Voz<small id="dvozes"></small></span><select data-d="qualvoz" id="dqualvoz"></select></label>
     <label class="op"><span>Rapidez</span><select data-d="ritmo"><option value="0.85">Devagar</option><option value="1">Normal</option><option value="1.2">Depressa</option></select></label>
-    <div class="op larga"><label for="dvolume">Volume da voz<small>Em cima do volume do aparelho</small></label><div class="volume"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/></svg><input type="range" id="dvolume" data-d="volume" min="10" max="100" step="10"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path d="M15 9.500q2 2.500 0 5M17.700 7q4 5 0 10"/></svg></div></div>
+    <div class="op larga"><label for="dvolume">Volume da voz e dos sons<small>Em cima do volume do aparelho</small></label><div class="volume"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/></svg><input type="range" id="dvolume" data-d="volume" min="10" max="100" step="10"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path d="M15 9.500q2 2.500 0 5M17.700 7q4 5 0 10"/></svg></div></div>
     <div class="op"><span>Experimentar a voz<small id="dsom">Se não ouvires, sobe o volume</small></span><button id="ouvir" class="curto">Ouvir</button></div>
     <label class="op" id="lsilencio" hidden><span>Falar com o iPhone em silêncio<small>A música pode parar enquanto a voz fala</small></span><input type="checkbox" data-d="silencio"></label>
-    <label class="op"><span>Radares e outros alertas<small>Ouves um exemplo ao escolher</small></span><select data-d="avisoale"><option value="voz">Voz</option><option value="apito">Apito</option><option value="ambos">Voz e apito</option><option value="nada">Só no ecrã</option></select></label>
+    <label class="op"><span>Radares e outros alertas<small>Ouves um exemplo ao escolher</small></span><select data-d="avisoale"><option value="voz">Voz</option><option value="apito">Som</option><option value="ambos">Som e voz</option><option value="nada">Só no ecrã</option></select></label>
+    <label class="op"><span>Som dos alertas<small>Toca ao escolher</small></span><select data-d="somale"></select></label>
     <label class="op"><span>Avisar do trânsito à frente</span><input type="checkbox" data-d="avisos"></label>
     <label class="op"><span>Radares fixos<small id="dradares"></small></span><input type="checkbox" data-d="radares"></label>
     <label class="op"><span>Avisar do que marcaste no mapa</span><input type="checkbox" data-d="meus"></label>
     </div>
     <p>As vozes do Norteo são feitas por computador (Piper e Supertonic) e soam igual em qualquer aparelho.</p>
-    <p>Os radares oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
+    <p>Cada radar avisa duas vezes: cedo, para teres tempo de abrandar, e outra vez já perto. Os radares oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
   </section>
   <section><h2>Velocidade</h2>
     <div class="grupo">
     <label class="op"><span>Mostrar velocímetro</span><input type="checkbox" data-d="vel"></label>
     <label class="op"><span>Mostrar o limite da estrada</span><input type="checkbox" data-d="limites"></label>
     <label class="op"><span>Ficar vermelho</span><select data-d="margem"><option value="0">Ao passar o limite</option><option value="5">5 km/h acima</option><option value="10">10 km/h acima</option></select></label>
-    <label class="op"><span>Alerta de excesso<small>Ouves um exemplo ao escolher</small></span><select data-d="avisovel"><option value="voz">Voz</option><option value="apito">Apito</option><option value="ambos">Voz e apito</option><option value="nada">Só no ecrã</option></select></label>
+    <label class="op"><span>Alerta de excesso<small>Ouves um exemplo ao escolher</small></span><select data-d="avisovel"><option value="voz">Voz</option><option value="apito">Som</option><option value="ambos">Som e voz</option><option value="nada">Só no ecrã</option></select></label>
+    <label class="op"><span>Som do excesso<small>Toca ao escolher</small></span><select data-d="somvel"></select></label>
     <label class="op"><span>Nunca passar de<small>Um valor teu, em qualquer estrada</small></span><select data-d="limite"><option value="0">Não avisar</option><option value="50">50 km/h</option><option value="80">80 km/h</option><option value="90">90 km/h</option><option value="100">100 km/h</option><option value="120">120 km/h</option></select></label>
     </div>
     <p>Com o aro vermelho, o limite vem do TomTom ou do OpenStreetMap. Com o aro cinzento é o limite geral da lei para aquele tipo de estrada, fica vermelho mas não toca nem fala. Ambos podem estar errados. Vale sempre o sinal da estrada.</p>
