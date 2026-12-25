@@ -3,6 +3,7 @@ export const GRAVADAS={rui:["Rui","homem"],ines:["Inês","mulher"],marta:["Marta
 /* o ritmo normal é a gravação a 85 %: a conduzir, mais depressa custava a perceber */
 const RITMO={"0.85":"lenta","1":"devagar","1.2":"normal"};
 const guardadas=new Map();
+const ler=b=>{const n=new DataView(b).getUint32(0,true);return {b,i:JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),de:4+n,feitas:new Map()}};
 let ctx=null, vez=0, atocar=[];
 /* o iPhone só deixa haver som depois de um toque */
 export function acordar(){
@@ -13,10 +14,32 @@ export function carregar(voz,ritmo){
   const k=`${voz}-${RITMO[ritmo]||"devagar"}`;let v=guardadas.get(k);
   if(!v){
     v={pronta:null};guardadas.set(k,v);
-    v.vem=fetch(`vozes/${k}.bin`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>{const n=new DataView(b).getUint32(0,true);return v.pronta={b,i:JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),de:4+n,feitas:new Map()}});
+    v.vem=fetch(`vozes/${k}.bin`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>v.pronta=ler(b));
     v.vem.catch(()=>guardadas.delete(k));
   }
   return v;
+}
+/* Nomes de ruas gravados: as mais comuns e as da zona, em pequenos ficheiros que se vão buscar quando há percurso.
+   A chave tem de dar o mesmo que em ferramentas/ruas_vozes.py. */
+const TROCA={"r":"rua","av":"avenida","ave":"avenida","avda":"avenida","tv":"travessa","trav":"travessa","lg":"largo","lgo":"largo","est":"estrada","estr":"estrada","pc":"praca","pct":"praceta","al":"alameda","cc":"calcada","dr":"doutor","dra":"doutora","eng":"engenheiro","engo":"engenheiro","arq":"arquiteto","arquitecto":"arquiteto","prof":"professor","profa":"professora","sto":"santo","sta":"santa","s":"sao","d":"dom","dona":"dom","gen":"general","alm":"almirante","cap":"capitao","cor":"coronel","maj":"major","sarg":"sargento","ten":"tenente","cmdt":"comandante","pe":"padre","p":"padre","sra":"senhora","sr":"senhor","n":"nossa","na":"nossa","mq":"marques","inf":"infante"};
+export const chaveRua=t=>(t.toLowerCase().replace(/[ºª]/g,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/[a-z0-9]+/g)||[]).filter(p=>!/^(de|da|do|das|dos|e)$/.test(p)).map(p=>Object.hasOwn(TROCA,p)?TROCA[p]:p).join("");
+const lugarRua=k=>{let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);return (h>>>0)%1024};
+const ruas=new Map();
+function rua(voz,k){
+  const u=`vozes/ruas/${voz}/${lugarRua(k)}.bin`;let v=ruas.get(u);
+  if(!v){
+    v={pronta:null};ruas.set(u,v);
+    v.vem=fetch(u).then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>v.pronta=b?ler(b):{i:{}});
+    v.vem.catch(()=>ruas.delete(u));
+    if(ruas.size>120)ruas.delete(ruas.keys().next().value);
+  }
+  return v;
+}
+/* vai buscar os nomes das ruas do percurso, uns de cada vez, para já lá estarem quando forem precisos */
+let vezRuas=0;
+export async function trazerRuas(voz,nomes){
+  const eu=++vezRuas;
+  for(const n of new Set(nomes.filter(Boolean).slice(0,100).map(chaveRua)))if(n){if(eu!==vezRuas)return;try{await rua(voz,n).vem}catch(e){}}
 }
 const abre=(v,k)=>{
   let p=v.feitas.get(k);
@@ -78,7 +101,7 @@ export function pedirSom(silencio){
 }
 export function calarGravada(fica){if(!fica)largar();vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
-export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bip){
+export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bip,nome){
   calarGravada(true);const eu=vez;acordar();if(!ctx)return false;
   const c=carregar(voz,ritmo);
   try{
@@ -86,6 +109,9 @@ export async function dizerGravada(voz,ritmo,frases,espera,silencio,volume=70,bi
     if(ctx.state!=="running")await Promise.race([ctx.resume(),new Promise(ok=>setTimeout(ok,600))]);
     if(ctx.state!=="running")return eu!==vez;
     const sons=await Promise.all(frases.map(f=>abre(v,f)));if(eu!==vez)return true;
+    /* o nome da rua, se já cá estiver; se não, diz-se o resto sem esperar */
+    if(nome)try{const k=chaveRua(nome), r=k&&rua(voz,k).pronta;if(r&&Object.hasOwn(r.i,k)){sons.push(await abre(r,k));frases=[...frases,"rua"]}}catch(e){}
+    if(eu!==vez)return true;
     /* baixa a música enquanto fala, onde o iPhone o permite */
     pegar(silencio);
     let t=ctx.currentTime+(baixar(true)?.25:.05);

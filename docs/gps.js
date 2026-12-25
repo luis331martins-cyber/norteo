@@ -1,5 +1,5 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
-import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar,pedirSom} from "./vozes.js";
+import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar,pedirSom,estrada,trazerRuas} from "./vozes.js";
 import {aprender,parado,pedirSensor,estadoSensor} from "./movimento.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
@@ -1546,16 +1546,16 @@ function encherVozes(){
   const grupo=(n,x)=>{const e=el("optgroup");e.label=n;e.append(...x);return e};
   s.replaceChildren(grupo("Do Norteo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(`${x.nome}, do aparelho`,x.id)):[o("A do aparelho","aparelho")]));
   s.value=gravada()?def.qualvoz:l.find(x=>x.id===def.qualvoz)?.id||l[0]?.id||"aparelho";
-  $("dvozes").textContent=gravada()?"Não diz os nomes das ruas":SO==="ios"?"Diz também os nomes das ruas, mas toca mais baixo do que as do Norteo":"Diz também os nomes das ruas";
+  $("dvozes").textContent=gravada()?gravada()==="rui"?"Não diz os nomes das ruas":"Diz os nomes das ruas mais comuns e das da tua zona":SO==="ios"?"Diz também os nomes das ruas, mas toca mais baixo do que as do Norteo":"Diz também os nomes das ruas";
 }
 /* o Chrome só sabe as vozes um pouco depois de abrir */
 window.speechSynthesis?.addEventListener?.("voiceschanged",()=>{if($("definicoes").open)encherVozes()});
 const gravada=()=>{const g=/^g:(\w+)$/.exec(def.qualvoz)?.[1];return GRAVADAS[g]?g:null};
 /* t: a frase toda, para a voz do aparelho; frases: as gravações que dizem o mesmo */
-async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio,bip){
+async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio,bip,nome){
   if(!voz)return;
   const g=gravada();
-  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume,bip)||!voz)return}
+  if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume,bip,nome)||!voz)return}
   if(bip&&await apitar(bip,+def.volume,silencio)){setTimeout(()=>{if(voz)doAparelho(t,silencio)},750);return}
   doAparelho(t,silencio);
 }
@@ -1589,10 +1589,14 @@ function anunciar(v,g){
   if(v.dito?.p!==g.prox)v.dito={p:g.prox,a:v.dito?.texto===g.prox.texto?v.dito.a:0}; // percurso renovado: não repete a mesma manobra
   if(a<=v.dito.a)return;
   v.dito.a=a;
-  const fim=g.prox.seta==="chegada";
-  if(a===2){if(!fim)dizer(g.prox.texto,manobra(g.prox))}
-  else dizer(`Daqui a ${metrosFalados(g.ate)}, ${fim?"chegas ao destino":g.prox.texto[0].toLowerCase()+g.prox.texto.slice(1)}`,[daquiA(g.ate),...manobra(g.prox)]);
+  const fim=g.prox.seta==="chegada", nome=nomeADizer(g.prox);
+  if(a===2){if(!fim)dizer(g.prox.texto,manobra(g.prox),undefined,undefined,undefined,nome)}
+  else dizer(`Daqui a ${metrosFalados(g.ate)}, ${fim?"chegas ao destino":g.prox.texto[0].toLowerCase()+g.prox.texto.slice(1)}`,[daquiA(g.ate),...manobra(g.prox)],undefined,undefined,undefined,nome);
 }
+/* o nome da rua para onde se vira, quando é ele que a instrução diz e não o número da estrada */
+const nomeADizer=p=>p.rua&&!["chegada","partida","barco"].includes(p.seta)&&p.texto.includes(p.rua)&&!estrada(p.texto).length?p.rua:"";
+let comNomes=null;
+const nomesDoPercurso=()=>{const k=viagem&&rota&&gravada();if(k&&(comNomes?.r!==rota||comNomes.k!==k)){comNomes={r:rota,k};trazerRuas(k,rota.passos.map(nomeADizer))}};
 
 /* ---------- seguir o percurso ---------- */
 let ecra=null;
@@ -1615,6 +1619,7 @@ function terminar(){
 }
 $("parar").onclick=terminar;
 function avancar(){
+  nomesDoPercurso();
   const v=viagem, c=colar(rota,eu.p,v.em);
   /* saíste do caminho: longe dele ou, mais cedo, um pouco afastado e virado para outro lado. Meia-volta: em cima dele, mas ao contrário */
   const calma=Date.now()-saiuTunel<8000, torto=!calma&&eu.rumo!=null&&eu.vel>3?Math.abs(volta(c.rumo,eu.rumo)):0;
@@ -1835,7 +1840,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v80", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v81", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

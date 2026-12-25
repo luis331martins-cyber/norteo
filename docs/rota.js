@@ -58,7 +58,7 @@ export function preparar(r){
   const escala=r.distance?total/r.distance:1;
   let d=0,t=0;const passos=[];
   for(const p of r.legs.flatMap(l=>l.steps)){
-    passos.push({...frase(p),em:d,t,dist:p.distance,dur:p.duration});
+    passos.push({...frase(p),rua:p.name||"",em:d,t,dist:p.distance,dur:p.duration});
     d+=p.distance*escala;t+=p.duration;
   }
   const estradas=somar(r.legs.flatMap(l=>l.steps).map(p=>[(p.ref||"").split(";")[0].trim()||p.name,p.distance]));
@@ -93,7 +93,7 @@ export function prepararTomTom(r){
   if(!ins.length)throw new Error("sem instruções");
   const passos=ins.map((i,k)=>{
     const f=ins[k+1]||{routeOffsetInMeters:s.lengthInMeters,travelTimeInSeconds:s.travelTimeInSeconds};
-    return {seta:(SETA_TT.find(([e])=>e.test(i.maneuver))||[0,"frente"])[1],saida:i.roundaboutExitNumber||0,texto:i.message.replace(/\.$/,""),em:i.routeOffsetInMeters*escala,t:i.travelTimeInSeconds,
+    return {seta:(SETA_TT.find(([e])=>e.test(i.maneuver))||[0,"frente"])[1],saida:i.roundaboutExitNumber||0,texto:i.message.replace(/\.$/,""),rua:i.street||"",em:i.routeOffsetInMeters*escala,t:i.travelTimeInSeconds,
       dist:f.routeOffsetInMeters-i.routeOffsetInMeters,dur:f.travelTimeInSeconds-i.travelTimeInSeconds};
   });
   const transito=(r.sections||[]).filter(x=>x.sectionType==="TRAFFIC").map(x=>({de:x.startPointIndex,ate:x.endPointIndex,em:cum[x.startPointIndex],fim:cum[x.endPointIndex],
