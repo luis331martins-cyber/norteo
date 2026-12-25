@@ -1,5 +1,5 @@
 import {LOCAIS,icone as iconeLocal,locaisPerto,procurar,condiz} from "./locais.js";
-import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar} from "./vozes.js";
+import {GRAVADAS,acordar,carregar,calarGravada,dizerGravada,daqui,daquiA,manobra,limite,demora,apitar,pedirSom} from "./vozes.js";
 import {aprender,parado,pedirSensor,estadoSensor} from "./movimento.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
@@ -1546,7 +1546,7 @@ function encherVozes(){
   const grupo=(n,x)=>{const e=el("optgroup");e.label=n;e.append(...x);return e};
   s.replaceChildren(grupo("Do Norteo",Object.entries(GRAVADAS).map(([k,[n,q]])=>o(`${n} (${q})`,"g:"+k))),grupo("Deste aparelho",l.length?l.map(x=>o(`${x.nome}, do aparelho`,x.id)):[o("A do aparelho","aparelho")]));
   s.value=gravada()?def.qualvoz:l.find(x=>x.id===def.qualvoz)?.id||l[0]?.id||"aparelho";
-  $("dvozes").textContent=gravada()?"Não diz os nomes das ruas":"Diz também os nomes das ruas";
+  $("dvozes").textContent=gravada()?"Não diz os nomes das ruas":SO==="ios"?"Diz também os nomes das ruas, mas toca mais baixo do que as do Norteo":"Diz também os nomes das ruas";
 }
 /* o Chrome só sabe as vozes um pouco depois de abrir */
 window.speechSynthesis?.addEventListener?.("voiceschanged",()=>{if($("definicoes").open)encherVozes()});
@@ -1556,8 +1556,8 @@ async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio,bip){
   if(!voz)return;
   const g=gravada();
   if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume,bip)||!voz)return}
-  if(bip&&await apitar(bip,+def.volume,silencio)){setTimeout(()=>{if(voz)doAparelho(t)},750);return}
-  doAparelho(t);
+  if(bip&&await apitar(bip,+def.volume,silencio)){setTimeout(()=>{if(voz)doAparelho(t,silencio)},750);return}
+  doAparelho(t,silencio);
 }
 /* Alertas: k diz qual das escolhas vale (velocidade, ou radares e o resto). O botão do altifalante cala tudo. */
 function alertar(k,t,frases,espera,silencio=SO==="ios"&&def.silencio){
@@ -1566,16 +1566,20 @@ function alertar(k,t,frases,espera,silencio=SO==="ios"&&def.silencio){
 }
 /* aqui foste tu que pediste: ouve-se mesmo em silêncio */
 function exemplo(){return dizer("Daqui a 200 metros, vira à direita",["d200","vira-dir"],true,SO==="ios")}
-function calar(){calarGravada();window.speechSynthesis?.cancel()}
-for(const e of ["pointerdown","click"])document.addEventListener(e,()=>{if(voz&&gravada())acordar()},{passive:true,capture:true});
+function calar(){calarGravada();window.speechSynthesis?.cancel();devolver?.();devolver=null}
+for(const e of ["pointerdown","click"])document.addEventListener(e,()=>{if(voz)acordar()},{passive:true,capture:true});
 /* a voz vem logo ao abrir, para depois funcionar sem rede */
 setTimeout(()=>{if(voz&&gravada())carregar(gravada(),def.ritmo)},4000);
-function doAparelho(t){
+let devolver=null;
+function doAparelho(t,silencio){
   if(!window.speechSynthesis)return;
   const f=new SpeechSynthesisUtterance(falado(t)), v=vozes(), q=v.find(x=>x.id===def.qualvoz)||v[0];
   f.volume=Math.min(1,+def.volume/50);
   f.voice=q?.v||null;f.lang=q?.v.lang.replace("_","-")||"pt-PT";f.rate=(+def.ritmo||1)*.88;
-  speechSynthesis.cancel();speechSynthesis.speak(f);
+  speechSynthesis.cancel();devolver?.();
+  const fim=devolver=pedirSom(silencio), acaba=()=>{fim();if(devolver===fim)devolver=null};
+  f.onend=f.onerror=acaba;setTimeout(acaba,2e4);
+  speechSynthesis.speak(f);
 }
 function porVoz(v){voz=v;guardar("voz",v);$("voz").setAttribute("aria-pressed",v);if(v)dizer("Voz ligada",["ligada"],true);else calar()}
 $("voz").onclick=()=>porVoz(!voz);
@@ -1831,7 +1835,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v79", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v80", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);

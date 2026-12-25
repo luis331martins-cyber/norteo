@@ -66,7 +66,15 @@ const largar=()=>{const f=solta;solta=null;f?.()};
 function pegar(silencio){
   const s=navigator.audioSession;if(!s)return;
   try{s.type=silencio?"playback":"transient"}catch(e){}
-  solta=()=>{try{s.type="auto"}catch(e){}if(silencio)ctx.suspend().catch(()=>{})};
+  solta=()=>{try{s.type="auto"}catch(e){}if(silencio)ctx?.suspend().catch(()=>{})};
+}
+/* Para a voz do aparelho, que não passa por aqui: pede na mesma o som ao iPhone, para a música baixar.
+   Um som a zero mantém o pedido vivo. Dá a função que devolve o som no fim. */
+export function pedirSom(silencio){
+  if(!navigator.audioSession)return ()=>{};
+  acordar();pegar(silencio);const minha=solta;let q=null;
+  try{q=ctx.createBufferSource();q.buffer=ctx.createBuffer(1,2205,22050);q.loop=true;q.connect(ctx.destination);q.start()}catch(e){q=null}
+  return ()=>{try{q?.stop()}catch(e){}q=null;if(solta===minha)largar()};
 }
 export function calarGravada(fica){if(!fica)largar();vez++;if(atocar.length){for(const f of atocar)try{f.stop()}catch(e){}baixar(false)}atocar=[]}
 /* Diz as frases seguidas. Dá false se não puder (sem ficheiro, sem frase, sem som), para falar a voz do aparelho. */
