@@ -220,7 +220,9 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 #definicoes{width:min(620px,100%);max-width:none;max-height:none;height:calc(100% - var(--t) - 12px);margin:auto auto 0;padding:0;border-radius:34px 34px 0 0;background:var(--grupo);--fundo2:#dcdce0;--linha:#d3d3d8}
 [data-tema=escuro] #definicoes{--fundo2:#454549;--linha:#4a4a4e}
 #definicoes header{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:54px;padding:0 16px;background:var(--grupo)}
-#definicoes h1{grid-column:2;font-size:19px;font-weight:700}
+#definicoes header{grid-template-columns:44px 1fr 44px}#dvoltar{grid-column:1;grid-row:1;width:44px;height:44px;margin-left:-8px;display:grid;place-items:center}#dvoltar[hidden]{display:none}.op.vai{width:100%;text-align:left;min-height:60px;font-size:inherit;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="9" height="16" fill="none" stroke="%238e8e93" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m1.500 2 6 6-6 6"/></svg>') no-repeat right 16px center;padding-right:36px}.op.vai i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--fundo2);color:var(--letra)}#dmenu .grupo+h2{margin-top:18px}#dmenu .grupo>*+*{border-top:0;box-shadow:inset 0 1px var(--linha)}.op.vai b{font-weight:500}
+.estac{width:42px;height:42px;border-radius:12px;background:#1769e0;border:3px solid #fff;color:#fff;font-weight:800;font-size:23px;line-height:1;box-shadow:0 2px 8px #0007}
+#definicoes h1{grid-row:1;text-align:center;grid-column:2;font-size:19px;font-weight:700}
 #definicoes footer{position:sticky;bottom:0;z-index:1;padding:22px 16px max(calc(var(--b) + 4px),14px);background:linear-gradient(transparent,var(--grupo) 22px);pointer-events:none}
 #fdef{display:block;width:100%;min-height:54px;border-radius:22px;background:var(--botao);border:2.5px solid transparent;color:#fff;font-size:17px;font-weight:600;box-shadow:0 6px 20px #00000040;pointer-events:auto}
 #definicoes section{padding:10px 16px 8px}
@@ -285,6 +287,7 @@ dialog h1{font-size:20px;margin:0}dialog ol{padding-left:22px}dialog li{margin:8
 /* Rádios muito largos e baixos: tudo numa coluna estreita à esquerda (em cima as definições e a bússola, em baixo o cartão, que sobe ao escrever por causa do teclado), a velocidade em baixo ao lado do cartão
    e o mapa livre no resto. O "Ir" fica sempre à vista. */
 @media (min-width:640px) and (orientation:landscape) and (max-height:420px){
+  #definicoes section:first-of-type>p{display:none}#definicoes footer{padding:12px 16px 10px}#fdef{min-height:46px}#definicoes header{min-height:48px}
   :root{--col:min(330px,42vw);--ao-lado:calc(var(--l) + var(--col) + 26px);--fila:12px}
   #topo,#painel,#viagem,#manobra{width:var(--col);border-radius:26px}
   #topo{padding:10px}#caixa{min-height:50px;border-radius:18px}#q{height:46px}
@@ -408,7 +411,7 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
   <form method="dialog"><button id="iok">Percebi</button></form>
 </dialog>
 <dialog id="definicoes" class="cartao" aria-labelledby="dtit">
-  <header><h1 id="dtit" tabindex="-1" autofocus>Definições</h1></header>
+  <header><button type="button" id="dvoltar" aria-label="Voltar às definições" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h1 id="dtit" tabindex="-1" autofocus>Definições</h1></header>
   <section><h2>A tua conta</h2>
     <div class="grupo perfil"><button id="dligar" type="button"><img src="icons/simbolo8-192.png" alt="" width="52" height="52"><span><strong>Entrar ou criar conta</strong><small id="dcontanome">Tudo igual no telemóvel e no rádio. Serve a da OnAir.</small></span></button>
     <div id="quemsou" hidden><i id="cletra" aria-hidden="true"></i><span><strong id="dquem"></strong><small id="sinc" role="status"></small></span></div>
@@ -418,7 +421,27 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
   <section><h2>A app</h2>
     <div class="grupo"><div class="op"><span>Norteo<small id="dversao" role="status"></small><small id="dlista"></small><small id="nsensor"></small></span><button id="datualizar" class="curto">Atualizar</button></div></div>
   </section>
-  <section><h2>Mapa</h2>
+  <section id="dmenu">
+    <div class="grupo">
+    <button type="button" class="op vai" data-abre="mapa"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6.500 5-2 6 2 5-2v13l-5 2-6-2-5 2Z"/><path d="M9 4.500v13M15 6.500v13"/></svg></i><span><b>Mapa</b><small>Satélite, trânsito, prédios</small></span></button>
+    <button type="button" class="op vai" data-abre="aspeto"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></svg></i><span><b>Aspeto e boneco</b><small>Claro ou escuro, letras, carro</small></span></button>
+    <button type="button" class="op vai" data-abre="voz"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path d="M15.500 9q2.200 3 0 6M18.200 6.500q4.300 5.500 0 11"/></svg></i><span><b>Voz</b><small>Quem fala, rapidez, volume</small></span></button>
+    </div>
+    <h2>Preferências de condução</h2>
+    <div class="grupo">
+    <button type="button" class="op vai" data-abre="perc"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.500"/><circle cx="18" cy="6" r="2.500"/><path d="M8.500 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.500"/></svg></i><span><b>Percurso</b><small>Caminho, portagens, autoestradas</small></span></button>
+    <button type="button" class="op vai" data-abre="alertas"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 19.500H3Z"/><path d="M12 10v4.500M12 17v.1"/></svg></i><span><b>Alertas e radares</b><small>Sons, avisos e o que avisa</small></span></button>
+    <button type="button" class="op vai" data-abre="vel"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18a9 9 0 1 1 14 0"/><path d="m12 13 4-4.500"/></svg></i><span><b>Velocidade</b><small>Velocímetro, limites e alerta</small></span></button>
+    <button type="button" class="op vai" data-abre="lemb"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.500V13l2.500 1.500M4 6l3-2.500M20 6l-3-2.500"/></svg></i><span><b>Lembretes</b><small>Luzes, chegada e onde deixei o carro</small></span></button>
+    <button type="button" class="op vai" data-abre="musica"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></svg></i><span><b>Música</b><small>A app que abre ao tocar na nota</small></span></button>
+    </div>
+    <h2>Os teus dados</h2>
+    <div class="grupo">
+    <button type="button" class="op vai" data-abre="locais"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21Z"/><circle cx="12" cy="9.500" r="2.500"/></svg></i><span><b>Locais</b><small>Casa, trabalho, moradas e países</small></span></button>
+    <button type="button" class="op vai" data-abre="dados"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.500" y="3" width="11" height="18" rx="2.500"/><path d="M11 18h2"/></svg></i><span><b>Passar para outro aparelho</b><small>Chave, moradas e definições</small></span></button>
+    </div>
+  </section>
+  <section data-pg="mapa"><h2>Mapa</h2>
     <div class="grupo"><div class="op larga" id="dmapas"><div class="seg" role="group" aria-label="Fundo do mapa"><button data-mapa="desenho">Mapa</button><button data-mapa="sat">Satélite</button></div>
 <p id="nvista" role="status"></p></div>
     <div class="op"><span>Trânsito do TomTom<small id="dtt"></small></span><button id="dabrir">Mudar</button></div>
@@ -427,57 +450,96 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
     <label class="op"><span>Números das portas e locais<small id="dportas">Aparecem ao aproximar</small></span><input type="checkbox" data-d="portas"></label>
     </div>
   </section>
-  <section><h2>Aspeto</h2>
+  <section data-pg="aspeto"><h2>Aspeto</h2>
     <div class="grupo">
     <div class="op larga"><div id="temas" class="seg" role="group" aria-label="Claro ou escuro"><button data-t="auto">Automático</button><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div><p id="ntema"></p></div>
     <label class="op"><span>Fotografias dos sítios<small>As tuas, as da Wikipédia e a vista de cima</small></span><input type="checkbox" data-d="fotos"></label>
     <label class="op"><span>Letras grandes na viagem<small>Para ler ao longe, no rádio</small></span><input type="checkbox" data-d="grande"></label>
+    <label class="op"><span>Ecrã sempre ligado<small>Mesmo sem percurso. Gasta mais bateria</small></span><input type="checkbox" data-d="ecra"></label>
     </div>
   </section>
-  <section><h2>O teu boneco</h2>
+  <section data-pg="aspeto"><h2>O teu boneco</h2>
     <div class="grupo">
     <label class="op"><span>Tamanho</span><select data-d="tam"><option value="pequeno">Pequeno</option><option value="normal">Normal</option><option value="grande">Grande</option></select></label>
     <div id="bonecos" class="grelha" role="group" aria-label="Boneco"></div>
     <div id="cores" class="grelha" role="group" aria-label="Cor do boneco"></div>
     </div>
   </section>
-  <section><h2>Voz e avisos</h2>
+  <section data-pg="voz"><h2>Voz</h2>
     <div class="grupo">
     <label class="op"><span>Instruções por voz</span><input type="checkbox" id="dvoz"></label>
     <label class="op"><span>Voz<small id="dvozes"></small></span><select data-d="qualvoz" id="dqualvoz"></select></label>
     <label class="op"><span>Rapidez</span><select data-d="ritmo"><option value="0.85">Devagar</option><option value="1">Normal</option><option value="1.2">Depressa</option></select></label>
     <div class="op larga"><label for="dvolume">Volume da voz e dos sons<small>Em cima do volume do aparelho</small></label><div class="volume"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/></svg><input type="range" id="dvolume" data-d="volume" min="10" max="100" step="10"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z" fill="currentColor"/><path d="M15 9.500q2 2.500 0 5M17.700 7q4 5 0 10"/></svg></div></div>
+    <label class="op"><span>Avisos por curva</span><select data-d="fala"><option value="tudo">Dois</option><option value="pouco">Um</option></select></label>
+    <label class="op"><span>Dizer os nomes das ruas</span><input type="checkbox" data-d="nomes"></label>
     <div class="op"><span>Experimentar a voz<small id="dsom">Se não ouvires, sobe o volume</small></span><button id="ouvir" class="curto">Ouvir</button></div>
     <label class="op" id="lsilencio" hidden><span>Falar com o iPhone em silêncio<small>A música pode parar enquanto a voz fala</small></span><input type="checkbox" data-d="silencio"></label>
-    <label class="op"><span>Radares e outros alertas<small>Ouves um exemplo ao escolher</small></span><select data-d="avisoale"><option value="voz">Voz</option><option value="apito">Som</option><option value="ambos">Som e voz</option><option value="nada">Só no ecrã</option></select></label>
-    <label class="op"><span>Som dos alertas<small>Toca ao escolher</small></span><select data-d="somale"></select></label>
-    <label class="op"><span>Avisar do trânsito à frente</span><input type="checkbox" data-d="avisos"></label>
-    <label class="op"><span>Radares fixos<small id="dradares"></small></span><input type="checkbox" data-d="radares"></label>
-    <label class="op"><span>Avisar do que marcaste no mapa</span><input type="checkbox" data-d="meus"></label>
     </div>
     <p>As vozes do Norteo são feitas por computador (Piper e Supertonic) e soam igual em qualquer aparelho.</p>
-    <p>Cada radar avisa duas vezes: cedo, para teres tempo de abrandar, e outra vez já perto. Os radares oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
   </section>
-  <section><h2>Velocidade</h2>
+  <section data-pg="alertas"><h2>Como avisa</h2>
+    <div class="grupo">
+    <label class="op"><span>Radares e outros alertas<small>Ouves um exemplo ao escolher</small></span><select data-d="avisoale"><option value="voz">Voz</option><option value="apito">Som</option><option value="ambos">Som e voz</option><option value="nada">Só no ecrã</option></select></label>
+    <label class="op"><span>Som dos alertas<small>Toca ao escolher</small></span><select data-d="somale"></select></label>
+    </div>
+  </section>
+  <section data-pg="alertas"><h2>Radares</h2>
+    <div class="grupo">
+    <label class="op"><span>Radares fixos<small id="dradares"></small></span><input type="checkbox" data-d="radares"></label>
+    <label class="op"><span>Quantas vezes avisa</span><select data-d="radarvezes"><option value="2">Duas vezes</option><option value="1">Uma vez</option></select></label>
+    <label class="op"><span>Primeiro aviso</span><select data-d="cedo"><option value="0.7">Mais perto</option><option value="1">Normal</option><option value="1.5">Mais cedo</option></select></label>
+    </div>
+    <p>Com dois avisos, o primeiro dá tempo para abrandar e o segundo toca já perto. Os radares oficiais vêm da ANSR (novembro de 2026), com os de velocidade média. Os outros vêm do OpenStreetMap: podem faltar alguns. Os móveis não aparecem.</p>
+  </section>
+  <section data-pg="alertas"><h2>O que te avisa</h2>
+    <div class="grupo">
+    <label class="op"><span>Avisar do trânsito à frente</span><input type="checkbox" data-d="avisos"></label>
+    <label class="op"><span>Avisar do que está marcado no mapa</span><input type="checkbox" data-d="meus"></label>
+    <label class="op"><span>Polícia</span><input type="checkbox" data-d="av_policia"></label>
+    <label class="op"><span>Perigo</span><input type="checkbox" data-d="av_perigo"></label>
+    <label class="op"><span>Buraco</span><input type="checkbox" data-d="av_buraco"></label>
+    <label class="op"><span>Lomba</span><input type="checkbox" data-d="av_lomba"></label>
+    <label class="op"><span>Obras</span><input type="checkbox" data-d="av_obras"></label>
+    <label class="op"><span>Escola</span><input type="checkbox" data-d="av_escola"></label>
+    </div>
+  </section>
+  <section data-pg="vel"><h2>Velocidade</h2>
     <div class="grupo">
     <label class="op"><span>Mostrar velocímetro</span><input type="checkbox" data-d="vel"></label>
     <label class="op"><span>Mostrar o limite da estrada</span><input type="checkbox" data-d="limites"></label>
-    <label class="op"><span>Ficar vermelho</span><select data-d="margem"><option value="0">Ao passar o limite</option><option value="5">5 km/h acima</option><option value="10">10 km/h acima</option></select></label>
+    <label class="op"><span>Ficar vermelho</span><select data-d="margem"><option value="0">Ao passar o limite</option><option value="5">5 km/h acima</option><option value="10">10 km/h acima</option><option value="15">15 km/h acima</option><option value="20">20 km/h acima</option></select></label>
     <label class="op"><span>Alerta de excesso<small>Ouves um exemplo ao escolher</small></span><select data-d="avisovel"><option value="voz">Voz</option><option value="apito">Som</option><option value="ambos">Som e voz</option><option value="nada">Só no ecrã</option></select></label>
     <label class="op"><span>Som do excesso<small>Toca ao escolher</small></span><select data-d="somvel"></select></label>
-    <label class="op"><span>Nunca passar de<small>Um valor teu, em qualquer estrada</small></span><select data-d="limite"><option value="0">Não avisar</option><option value="50">50 km/h</option><option value="80">80 km/h</option><option value="90">90 km/h</option><option value="100">100 km/h</option><option value="120">120 km/h</option></select></label>
+    <label class="op"><span>Nunca passar de<small>Um valor teu, em qualquer estrada</small></span><select data-d="limite"><option value="0">Não avisar</option><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option><option value="80">80 km/h</option><option value="90">90 km/h</option><option value="100">100 km/h</option><option value="120">120 km/h</option></select></label>
     </div>
     <p>Com o aro vermelho, o limite vem do TomTom ou do OpenStreetMap. Com o aro cinzento é o limite geral da lei para aquele tipo de estrada, fica vermelho mas não toca nem fala. Ambos podem estar errados. Vale sempre o sinal da estrada.</p>
   </section>
-  <section><h2>Percurso de carro</h2>
+  <section data-pg="perc"><h2>Percurso de carro</h2>
     <div class="grupo">
+    <label class="op"><span>Caminho</span><select data-d="caminho"><option value="fastest">Mais rápido</option><option value="shortest">Mais curto</option><option value="eco">Que gasta menos</option></select></label>
     <label class="op"><span>Evitar portagens</span><input type="checkbox" data-d="portagens"></label>
     <label class="op"><span>Evitar autoestradas</span><input type="checkbox" data-d="autoestradas"></label>
     <label class="op"><span>Evitar barcos</span><input type="checkbox" data-d="barcos"></label>
+    <label class="op"><span>Evitar terra batida</span><input type="checkbox" data-d="terra"></label>
     </div>
-    <p id="devitar">Para evitar estradas, liga primeiro o trânsito do TomTom, em Mapa.</p>
+    <p id="devitar">Para escolher o caminho e evitar estradas, liga primeiro o trânsito do TomTom, em Mapa.</p>
   </section>
-  <section><h2>Locais e avisos</h2>
+  <section data-pg="lemb"><h2>Lembretes</h2>
+    <div class="grupo">
+    <label class="op"><span>Ligar as luzes<small>Quando começas a andar de noite</small></span><input type="checkbox" data-d="luzes"></label>
+    <label class="op"><span>Ver se fica alguém no carro<small>Ao chegar: crianças, animais ou coisas tuas</small></span><input type="checkbox" data-d="crianca"></label>
+    <label class="op"><span>Lembrar onde deixei o carro<small>Fica um P no mapa quando chegas ao destino</small></span><input type="checkbox" data-d="estaciona"></label>
+    <div class="op"><span>O teu carro<small id="destacionado"></small></span><button data-apaga="estacionado">Apagar</button></div>
+    </div>
+  </section>
+  <section data-pg="musica"><h2>Música</h2>
+    <div class="grupo">
+    <label class="op"><span>Botão da música no mapa</span><input type="checkbox" data-d="notas"></label>
+    <label class="op"><span>Ao tocar, abre</span><select data-d="leitor"><option value="">Pergunta sempre</option><option>Spotify</option><option>Apple Music</option><option>YouTube Music</option></select></label>
+    </div>
+  </section>
+  <section data-pg="locais"><h2>Locais e avisos</h2>
     <div class="grupo">
     <div class="op"><span>Casa<small id="dcasa"></small></span><button data-fixa="casa">Estou aqui</button><button data-apaga="casa">Apagar</button></div>
     <div class="op"><span>Trabalho<small id="dtrabalho"></small></span><button data-fixa="trabalho">Estou aqui</button><button data-apaga="trabalho">Apagar</button></div>
@@ -488,14 +550,14 @@ body.mini:not(.pesquisa):not(.destino):not(.emviagem) #abrirp{display:grid;place
     </div>
     <p>Para mudar a Casa ou o Trabalho, pesquisa a morada e toca em “Guardar como”, ou toca em “Estou aqui” quando lá estiveres.</p>
   </section>
-  <section><h2>Países da pesquisa</h2>
+  <section data-pg="locais"><h2>Países da pesquisa</h2>
     <div class="grupo"><div id="dpaises" role="group" aria-label="Países onde procurar"></div></div>
     <p>Só aparecem resultados dos países escolhidos. Menos países, resultados mais certos.</p>
   </section>
-  <section><h2>Os teus dados</h2>
+  <section data-pg="dados"><h2>Os teus dados</h2>
     <div class="grupo"><div class="op"><span>Passar para outro aparelho<small id="dleva" role="status">Chave, moradas, boneco e definições</small></span><button id="dcopiar">Copiar</button><button id="dcolar">Colar</button></div></div>
   </section>
-  <footer><button id="fdef">Voltar ao mapa</button></footer>
+<footer><button id="fdef">Voltar ao mapa</button></footer>
 </dialog>
 <dialog id="dmusica" class="cartao folha" aria-labelledby="mtit"><h1 id="mtit">Música</h1>
   <div class="opcoes" id="players"></div>
