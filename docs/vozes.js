@@ -1,5 +1,5 @@
 /* Vozes do Norteo: frases já gravadas (ferramentas/vozes.py), iguais em qualquer aparelho. Cada voz é um ficheiro com as frases todas em MP3. */
-export const GRAVADAS={rui:["Rui","homem"],ines:["Inês","mulher"],marta:["Marta","mulher"]};
+export const GRAVADAS={rui:["Rui","homem"],ines:["Inês","mulher"],marta:["Marta","mulher"],tiago:["Tiago","homem"]};
 /* o ritmo normal é a gravação a 85 %: a conduzir, mais depressa custava a perceber */
 const RITMO={"0.85":"lenta","1":"devagar","1.2":"normal"};
 const guardadas=new Map();
