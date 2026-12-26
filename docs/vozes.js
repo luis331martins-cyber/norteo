@@ -71,7 +71,17 @@ export const SONS={
   subir:["A subir",[[0,880,.12,"triangle",0,1],[.13,1175,.12,"triangle",0,1],[.26,1568,.3,"triangle"]]],
   sonar:["Sonar",[[0,1100,.75,"triangle",900]]],
   sirene:["Sirene",[[0,750,.26,"triangle",1500,1],[.27,1500,.26,"triangle",750,1],[.54,750,.26,"triangle",1500,1]]],
-  buzina:["Buzina",[[0,466,.16,"square",0,1],[.24,466,.3,"square",0,1]]]
+  buzina:["Buzina",[[0,466,.16,"square",0,1],[.24,466,.3,"square",0,1]]],
+  descer:["A descer",[[0,1568,.12,"triangle",0,1],[.13,1175,.12,"triangle",0,1],[.26,880,.3,"triangle"]]],
+  harpa:["Harpa",[[0,784,.5,"triangle",0,0,.38],[.09,988,.5,"triangle",0,0,.38],[.18,1175,.5,"triangle",0,0,.38],[.27,1568,.6,"triangle",0,0,.38]]],
+  xilofone:["Xilofone",[[0,1047,.16,"triangle"],[.15,1319,.16,"triangle"],[.3,1568,.16,"triangle"],[.45,1319,.3,"triangle"]]],
+  gota:["Gotas",[[0,900,.09,"triangle",2200,1],[.17,900,.09,"triangle",2200,1]]],
+  suave:["Suave",[[0,740,.4,"sine",0,0,.6],[.28,988,.6,"sine",0,0,.6]]],
+  estrelas:["Estrelinhas",[[0,2093,.09,"triangle"],[.08,2637,.09,"triangle",0,0,.6],[.16,3136,.09,"triangle",0,0,.6],[.24,4186,.35,"triangle",0,0,.6]]],
+  digital:["Digital",[[0,2000,.05,"square",0,1],[.09,2000,.05,"square",0,1],[.18,2000,.05,"square",0,1],[.27,2000,.05,"square",0,1]]],
+  telefone:["Telefone",[0,1,2,3,4,5,6,7].map(i=>[i*.055,i%2?1700:1350,.05,"triangle",0,1])],
+  alarme:["Alarme",[0,1,2,3].map(i=>[i*.17,i%2?740:1100,.16,"triangle",0,1])],
+  grave:["Dois graves",[[0,330,.16,"square",0,1],[.24,262,.32,"square",0,1]]]
 };
 const som=t=>(Object.hasOwn(SONS,t)?SONS[t]:SONS.toques)[1];
 export const duraSom=t=>{const [q,,d]=som(t).at(-1);return q+d};
@@ -80,8 +90,8 @@ export const aFalar=()=>atocar.length>0||!!window.speechSynthesis?.speaking;
 export function notas(c,tipo,volume,t,para){
   const g=c.createGain();g.gain.value=.75*Math.pow(10,-Math.max(0,70-volume)/60*.9)*(1+Math.max(0,volume-70)/100);g.connect(para);
   const junto=som(tipo)[1]?.[0]===0; /* duas notas ao mesmo tempo: mais baixas, para não estalar */
-  return som(tipo).map(([q,hz,d,onda,fim,fica])=>{
-    const o=c.createOscillator(), e=c.createGain(), a=t+q, f=onda==="square"?.5:junto?.6:1;o.type=onda;o.frequency.value=hz;o.frequency.setValueAtTime(hz,a);
+  return som(tipo).map(([q,hz,d,onda,fim,fica,forca=1])=>{
+    const o=c.createOscillator(), e=c.createGain(), a=t+q, f=(onda==="square"?.5:junto?.6:1)*forca;o.type=onda;o.frequency.value=hz;o.frequency.setValueAtTime(hz,a);
     if(fim)o.frequency.linearRampToValueAtTime(fim,a+d);
     e.gain.setValueAtTime(0,a);e.gain.linearRampToValueAtTime(f,a+.008);e.gain.setValueAtTime(f,a+d*(fica?.8:.15));e.gain.linearRampToValueAtTime(0,a+d);
     o.connect(e);e.connect(g);o.start(a);o.stop(a+d+.02);return o});
