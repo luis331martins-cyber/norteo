@@ -27,7 +27,7 @@ F.update({'vira-esq':'Vira à esquerda.','vira-dir':'Vira à direita.','leve-esq
  'rotunda':'Sai da rotunda.','rotunda-frente':'Na rotunda, segue em frente.','rotunda-dir':'Na rotunda, sai à direita.','rotunda-esq':'Na rotunda, sai à esquerda.','rotunda-volta':'Na rotunda, volta para trás.',
  'partida':'Começa o percurso.','chegada':'Chegas ao destino.','chegaste':'Chegaste ao destino.','acaminho':'A caminho.','ligada':'Voz ligada.','atencao':'Atenção.',
  'policia':'Polícia','marcaram':'A tua família marcou polícia','radar':'Radar','media':'Radar de velocidade média','zona':'Zona de velocidade média.','perigo':'Perigo','buraco':'Buraco na estrada','lomba':'Lomba','obras':'Obras','escola':'Escola',
- 'transito':'Trânsito','cortada':'Estrada cortada','demora':'Demora'})
+ 'portagem':'Portagem','viaverde':'Vai para a faixa da Via Verde.','transito':'Trânsito','cortada':'Estrada cortada','demora':'Demora'})
 for i,o in enumerate('primeira segunda terceira quarta quinta sexta sétima oitava'.split(),1):F[f'rotunda{i}']=f'Na rotunda, sai na {o} saída.'
 for v in range(20,130,10):F[f'lim{v}']=f'O limite é {num(v)}.'
 for m in range(1,60):F[f'mais{m}']='Mais '+('um minuto.' if m==1 else num(m)+' minutos.')
@@ -61,7 +61,22 @@ def apara(w,sr):
     w=w*.13/np.sqrt(np.mean(w**2));m=np.abs(w).max();return w*(.95/m if m>.95 else 1)
 def mp3(a):
     w,sr,r=a;return subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(sr),'-ac','1','-i','-','-af',f'atempo={r}','-ar','24000','-b:a','32k','-map_metadata','-1','-write_xing','0','-f','mp3','-'],input=w.astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True,timeout=15).stdout
+def acrescentar(pasta,vozes):
+    """grava só as frases que faltam nos ficheiros já feitos, sem mexer nas outras"""
+    for voz in vozes:
+        L={}
+        for r in RITMOS:
+            d=open(f'{pasta}/{voz}-{r}.bin','rb').read();n=struct.unpack('<I',d[:4])[0];L[r]=[json.loads(d[4:4+n]),d[4+n:]]
+        faltam=[k for k in F if k not in L['normal'][0]];f=Piper() if VOZES[voz]=='tugao' else Supertonic(VOZES[voz])
+        for k in faltam:
+            t=F[k];esp=.37+len(t)*.031 if VOZES[voz]=='tugao' else .04+len(t)*.051;P=[]
+            for s in range(6):
+                w,sr=f(t,s);w=apara(w,sr);P.append((abs(np.log(max(len(w)/sr,.01)/esp)),s,w))
+            _,s,w=min(P,key=lambda x:x[0]);print(voz,k,'leitura',s,round(len(w)/sr,2),'s')
+            for r,a in RITMOS.items():m=mp3((w,sr,a));L[r][0][k]=[len(L[r][1]),len(m)];L[r][1]+=m
+        for r,(ix,b) in L.items():j=json.dumps(ix,separators=(',',':')).encode();open(f'{pasta}/{voz}-{r}.bin','wb').write(struct.pack('<I',len(j))+j+b)
 def main():
+    if sys.argv[2]=='acrescentar':return acrescentar(sys.argv[3],sys.argv[4:])
     os.makedirs(sys.argv[2],exist_ok=True)
     for voz in sys.argv[3:]:
         f=Piper() if VOZES[voz]=='tugao' else Supertonic(VOZES[voz]);W={};M={};mau=[]

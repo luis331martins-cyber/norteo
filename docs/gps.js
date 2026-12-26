@@ -4,6 +4,7 @@ import {aprender,parado,pedirSensor,estadoSensor} from "./movimento.js";
 import {fotosDe,juntarFoto,apagarFoto} from "./fotos.js";
 import {problemas,desenho as desenhoProblema,frase,minutos} from "./transito.js";
 import * as radares from "./radares.js";
+import * as portagens from "./portagens.js";
 import {emPortugal,emEspanha,portasPerto,semNumero,portaEm,porta,numeroEscrito} from "./portas.js";
 import {sitioEm,dist,rumo,metros,tempo,preparar,prepararTomTom,cortar,porOnde,parecida,nomeTransito,colar,progresso,ligacoes,noWaze,sitioDoTexto,musicas,sistema,falado,metrosFalados,altura} from "./rota.js";
 import {BONECOS,NOMES,CORES} from "./bonecos.js";
@@ -51,7 +52,7 @@ function abreApp(n,u){
 
 /* ---------- mapa ---------- */
 /* Definições: ficam neste aparelho e na conta, se houver. As que faltam usam estas. */
-const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",volume:"70",ritmo:"1",vel:true,limites:true,margem:"0",avisovel:"voz",avisoale:"voz",somvel:"toques",somale:"tlim",radarvezes:"2",cedo:"1",fala:"tudo",nomes:true,caminho:"fastest",terra:false,ecra:false,luzes:false,crianca:false,estaciona:true,notas:true,leitor:"",av_policia:true,av_perigo:true,av_buraco:true,av_lomba:true,av_obras:true,av_escola:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
+const DEF={tema:"auto",mapa:"desenho",paises:["PT","ES"],fotos:true,predios:true,portas:true,grande:false,avisos:true,qualvoz:"g:rui",volume:"70",ritmo:"1",vel:true,limites:true,margem:"0",avisovel:"voz",avisoale:"voz",somvel:"toques",somale:"tlim",radarvezes:"2",cedo:"1",fala:"tudo",nomes:true,caminho:"fastest",terra:false,ecra:false,luzes:false,crianca:false,estaciona:true,notas:true,leitor:"",av_portagem:true,viaverde:true,av_policia:true,av_perigo:true,av_buraco:true,av_lomba:true,av_obras:true,av_escola:true,limite:"0",portagens:false,autoestradas:false,barcos:false,meus:true,radares:true,silencio:true,tam:"normal",boneco:"carro",corBoneco:"azul"};
 let def={...DEF,...ler("definicoes",{})};
 /* Espanha passou a ter lista própria: junta-se uma vez a quem só tinha Portugal */
 if(!def.comEspanha){def.comEspanha=true;if(def.paises.join()==="PT")def.paises=["PT","ES"]}
@@ -730,7 +731,7 @@ function aplicar(c,velha,cego=false,suposto=false){
   if(primeira){guardar("onde",eu.p);if(destino&&!rota)calcular()}
   if(viagem)avancar();
   if(mapa)moverCarro(velha);
-  velocidade();avisarMeus();lembrar();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
+  velocidade();avisarMeus();avisarPortagem();lembrar();verSat();if(def.radares)radares.renovar(eu.p).then(n=>{if(n){radaresNoMapa();contarRadares()}});
   if(!destino||viagem)camara();
 }
 ligarGps();
@@ -1205,6 +1206,17 @@ function avisarMeus(){
   }
   avisarRadar(seus);
 }
+/* Portagem à frente: uma vez, a tempo de escolher a faixa. Espera que acabe o que estiver a ser dito. */
+function avisarPortagem(){
+  if(!def.av_portagem||!eu||eu.rumo==null||eu.vel<3)return;
+  const longe=Math.max(500,Math.min(1000,eu.vel*30)), certo=viagem&&!viagem.fora&&viagem.em!=null;
+  if(viagem&&!certo)return;
+  const q=portagens.proxima(eu.p,eu.rumo,eu.vel,longe,certo?rota:null,certo?viagem.em:null);if(!q)return;
+  const c="t"+q.n;if(ditos.get(c)>Date.now()||q.d>200&&(aFalar()||Date.now()-ditoEm<4500))return;
+  ditos.set(c,Date.now()+18e4);
+  aviso(`Portagem a ${metros(q.d)}${def.viaverde?": vai para a faixa da Via Verde":""}`,9000);
+  alertar("avisoale",`Portagem daqui a ${metrosFalados(q.d)}${def.viaverde?". Vai para a faixa da Via Verde":""}`,["portagem",daqui(q.d),...def.viaverde?["viaverde"]:[]]);
+}
 /* Radares fixos: com ou sem percurso, acima de 18 km/h, e com mais antecedência quanto mais depressa */
 function avisarRadar(seus){
   if(!def.radares||eu.vel<5||!radares.permitido(eu.p))return;
@@ -1585,13 +1597,16 @@ const gravada=()=>{const g=/^g:(\w+)$/.exec(def.qualvoz)?.[1];return GRAVADAS[g]
 /* t: a frase toda, para a voz do aparelho; frases: as gravações que dizem o mesmo */
 async function dizer(t,frases,espera,silencio=SO==="ios"&&def.silencio,bip,nome){
   if(!voz)return;
+  ditoEm=Date.now();
   const g=gravada();
   if(g&&frases){window.speechSynthesis?.cancel();if(await dizerGravada(g,def.ritmo,frases,espera,silencio,+def.volume,bip,nome)||!voz)return}
   if(bip&&await apitar(bip,+def.volume,silencio)){setTimeout(()=>{if(voz)doAparelho(t,silencio)},duraSom(bip)*1000+130);return}
   doAparelho(t,silencio);
 }
 /* Alertas: k diz qual das escolhas vale (velocidade, ou radares e o resto). O botão do altifalante cala tudo. */
+let ditoEm=0;
 function alertar(k,t,frases,espera,silencio=SO==="ios"&&def.silencio){
+  ditoEm=Date.now();
   const m=def[k], bip=k==="avisovel"?def.somvel:def.somale;if(!voz||m==="nada")return;
   return m==="apito"?apitar(bip,+def.volume,silencio):dizer(t,frases,espera,silencio,m==="ambos"?bip:undefined);
 }
@@ -1760,6 +1775,7 @@ function encherDef(){
   {const c=ler("estacionado",null);$("destacionado").textContent=c?"Deixado aqui "+haQuanto(c.t):"Ainda não está marcado";document.querySelector("[data-apaga=estacionado]").disabled=!c}
   for(const k of Object.keys(TIPOS)){const c=document.querySelector(`[data-d=av_${k}]`);if(c)c.disabled=!def.meus}
   for(const k of ["radarvezes","cedo"])document.querySelector(`[data-d=${k}]`).disabled=!def.radares&&!def.meus;
+  document.querySelector("[data-d=viaverde]").disabled=!def.av_portagem;
   pintarConta();
   const n=ler("recentes",[]).length;$("drecentes").textContent=n?`${n} ${n===1?"guardada":"guardadas"}`:"Nenhuma";document.querySelector("[data-apaga=recentes]").disabled=!n;
 }
@@ -1921,7 +1937,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v86", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v87", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
