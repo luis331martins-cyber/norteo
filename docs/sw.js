@@ -1,7 +1,7 @@
 /* Service worker do Norteo: guarda só os ficheiros da app. Mapa, moradas e percursos vão sempre à rede.
    Ao mudar ficheiros, sobe a versão. O nome começa por "norteo-" para não se misturar com as outras apps deste endereço. */
-const VERSION="norteo-v83";
-const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","estilo.js","alertas.js","conta.js","portas.js","locais.js","fotos.js","transito.js","vozes.js","movimento.js","radares.js","radares.json","firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo8.svg","icons/simbolo8-180.png","icons/simbolo8-192.png"];
+const VERSION="norteo-v84";
+const SHELL=["./","gps.js","rota.js","bonecos.js","limites.js","icones.js","bonecos3d.js","bonecos/coupe-tras.svg","bonecos/coupe-cima.svg","bonecos/coupe-lado.svg","estilo.js","alertas.js","conta.js","portas.js","locais.js","fotos.js","transito.js","vozes.js","movimento.js","radares.js","radares.json","firebase-config.js","lib/three.module.min.js","lib/maplibre-gl.js","lib/maplibre-gl.css","manifest.json","icons/simbolo8.svg","icons/simbolo8-180.png","icons/simbolo8-192.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 /* A app abre sempre na versão que está em uso; a nova fica guardada ao lado, a app avisa, e só se passa para ela
    quando se toca em Atualizar. A versão em uso fica escrita em "norteo-estado". */

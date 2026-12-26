@@ -478,9 +478,21 @@ const abrir3d=()=>pedido3d||=import("./bonecos3d.js").then(m=>{m3d=m}).catch(()=
 const corBoneco=()=>(CORES[def.corBoneco]||CORES.azul)[1];
 let virado=0, tentar3d=0;const vistasEu=new Map();
 function pintarSeta(){const e=pontoEu.getElement();e.classList.remove("tres");e.innerHTML=BONECOS.seta[1](corBoneco());pontoEu.setRotationAlignment("map").setPitchAlignment("map").setRotation(virado)}
+/* O coupé é desenhado: em viagem, com o mapa inclinado, vê-se de trás; no resto (e nas curvas apertadas), de cima. */
+function pintarCoupe(e){
+  const desvio=Math.abs(volta(mapa.getBearing(),viradoAgora())), tras=!!viagem&&mapa.getPitch()>=25&&desvio<(e.dataset.k==="coupe-tras"?40:22), k=tras?"coupe-tras":"coupe-cima";
+  if(e.dataset.k!==k){
+    e.dataset.k=k;e.classList.add("tres");
+    const i=el("img");i.alt="";i.className=k;i.src=`bonecos/${k}.svg`;e.replaceChildren(i);
+    pontoEu.setRotationAlignment(tras?"viewport":"map").setPitchAlignment(tras?"viewport":"map");
+  }
+  pontoEu.setRotation(tras?0:viradoAgora());
+}
 function pintarEu(){
   if(!mapa||!eu)return;
   const e=pontoEu.getElement(), tipo=NOMES[def.boneco]?def.boneco:"carro", plano=tipo==="bolinha"||sem3d;
+  e.classList.toggle("coupe",tipo==="coupe");
+  if(tipo==="coupe")return pintarCoupe(e);
   if(plano){
     const b=tipo==="bolinha"&&eu.rumo==null?"bolinha":"seta", k=b+def.corBoneco;
     if(e.dataset.k!==k){e.dataset.k=k;e.classList.remove("tres");e.innerHTML=BONECOS[b][1](corBoneco());pontoEu.setRotationAlignment("map").setPitchAlignment("map")}
@@ -1754,10 +1766,12 @@ function encherDef(){
 function encherBonecos(){
   $("bonecos").replaceChildren(...Object.entries(NOMES).map(([k,n])=>{
     const b=el("button");b.dataset.boneco=k;b.setAttribute("aria-pressed",def.boneco===k);
-    if(k==="bolinha"||(sem3d&&k==="seta"))b.innerHTML=BONECOS[k][1](corBoneco());
+    if(k==="coupe"){const i=el("img");i.alt="";i.src="bonecos/coupe-lado.svg";b.append(i)}
+    else if(k==="bolinha"||(sem3d&&k==="seta"))b.innerHTML=BONECOS[k][1](corBoneco());
     else if(!sem3d){const t=el("canvas");t.width=t.height=220;b.append(t)}
     b.append(n);return b}));
   if(!sem3d)abrir3d().then(()=>{if(m3d)for(const t of $("bonecos").querySelectorAll("canvas")){const k=t.parentNode.dataset.boneco;m3d.carregar(k).then(()=>{if(t.isConnected)m3d.desenhar3d(t,k,corBoneco(),215,58,false)}).catch(()=>{})}});
+  $("cores").hidden=def.boneco==="coupe"; // o coupé é sempre vermelho
   $("cores").replaceChildren(...Object.entries(CORES).map(([k,[n,c]])=>{const b=el("button"),i=el("i");i.style.background=c;b.append(i);b.dataset.cb=k;b.setAttribute("aria-label",n);b.setAttribute("aria-pressed",def.corBoneco===k);return b}));
 }
 let mudouRota=false;
@@ -1907,7 +1921,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(
 
 /* ---------- atualizar ---------- */
 /* igual à versão em sw.js: sobem as duas juntas */
-const VERSAO="norteo-v83", nrVersao=v=>v.replace("norteo-v","");
+const VERSAO="norteo-v84", nrVersao=v=>v.replace("norteo-v","");
 $("dversao").textContent=`Versão ${nrVersao(VERSAO)}`;
 async function publicada(){
   const r=await fetch(`sw.js?${Date.now()}`,{cache:"no-store"});if(!r.ok)throw new Error(r.status);
